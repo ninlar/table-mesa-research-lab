@@ -132,8 +132,17 @@ export const PrivacyView: React.FC<PrivacyViewProps> = ({ onBack }) => {
               <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
                 To run editors and compilers inside your browser without server execution, your
                 browser fetches open static runtime bundles from public CDNs (jsDelivr for Monaco
-                Editor &amp; Pyodide, Google Fonts for typography, and CheerpJ CDN only when you
-                choose to run Java). Those requests are used solely to load static runtime files.
+                Editor &amp; Pyodide, Google Fonts for typography, and{' '}
+                <a
+                  href="https://cheerpj.com"
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{ color: 'var(--mesa-orange-bright)', textDecoration: 'underline' }}
+                >
+                  CheerpJ
+                </a>{' '}
+                CDN only when you choose to run Java). Those requests are used solely to load static
+                runtime files.
               </div>
             </div>
           </div>

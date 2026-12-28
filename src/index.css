@@ -349,6 +349,7 @@ body {
 .tmr-telemetry-row {
   display: flex;
   justify-content: space-between;
+  gap: 16px;
   font-size: 12px;
   padding: 5px 0;
   border-bottom: 1px dashed rgba(255, 255, 255, 0.06);

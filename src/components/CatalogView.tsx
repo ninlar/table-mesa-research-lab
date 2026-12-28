@@ -246,7 +246,21 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           color: 'var(--text-muted)',
         }}
       >
-        <span>© {new Date().getFullYear()} Table Mesa Research • Interactive CS Lab</span>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 14 }}>
+          <span>© {new Date().getFullYear()} Table Mesa Research • Interactive CS Lab</span>
+          <span style={{ opacity: 0.4 }}>•</span>
+          <span>
+            Java runtime powered by{' '}
+            <a
+              href="https://cheerpj.com"
+              target="_blank"
+              rel="noreferrer"
+              style={{ color: 'var(--text-secondary)', textDecoration: 'underline' }}
+            >
+              CheerpJ
+            </a>
+          </span>
+        </div>
         <button
           className="tmr-nav-btn"
           onClick={onOpenPrivacy}
