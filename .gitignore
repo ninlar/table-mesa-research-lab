@@ -1,0 +1,21 @@
+# Node / Vite
+node_modules/
+dist/
+.vite/
+
+# .NET / C# Azure Functions & WASM Runner
+api/bin/
+api/obj/
+api/local.settings.json
+csharp-runner/bin/
+csharp-runner/obj/
+csharp-runner/publish/
+*.user
+*.suo
+.vs/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.env
+.env.local

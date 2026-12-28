@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>TableMesa.CSharpRunner</RootNamespace>
+    <AssemblyName>TableMesa.CSharpRunner</AssemblyName>
+
+    <!-- Emit standard PE .dll files so Roslyn MetadataReference.CreateFromImage works directly -->
+    <WasmEnableWebcil>false</WasmEnableWebcil>
+    <!-- Trim unused BCL assemblies (Xml, Data, VisualBasic, etc.) while keeping core CS lab APIs intact -->
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+    <!-- Trim ~2MB of ICU globalization tables not needed for CS coding labs -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <BlazorEnableCompression>false</BlazorEnableCompression>
+    <ServiceWorkerAssetsManifest></ServiceWorkerAssetsManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.11.0" />
+  </ItemGroup>
+
+  <!-- Preserve full metadata & methods on core assemblies used by Roslyn & user C# solutions -->
+  <ItemGroup>
+    <TrimmerRootAssembly Include="TableMesa.CSharpRunner" />
+    <TrimmerRootAssembly Include="System.Private.CoreLib" />
+    <TrimmerRootAssembly Include="System.Runtime" />
+    <TrimmerRootAssembly Include="System.Collections" />
+    <TrimmerRootAssembly Include="System.Collections.Concurrent" />
+    <TrimmerRootAssembly Include="System.Collections.Immutable" />
+    <TrimmerRootAssembly Include="System.Console" />
+    <TrimmerRootAssembly Include="System.Linq" />
+    <TrimmerRootAssembly Include="System.Text.Json" />
+    <TrimmerRootAssembly Include="System.Text.RegularExpressions" />
+    <TrimmerRootAssembly Include="System.Memory" />
+    <TrimmerRootAssembly Include="System.ObjectModel" />
+    <TrimmerRootAssembly Include="netstandard" />
+    <TrimmerRootAssembly Include="Microsoft.CodeAnalysis" />
+    <TrimmerRootAssembly Include="Microsoft.CodeAnalysis.CSharp" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Table Mesa Java 17 Sandbox (Powered by CheerpJ)</title>
+    <script src="https://cjrtnc.leaningtech.com/5.1/loader.js"></script>
+  </head>
+  <body>
+    <script>
+      const ENGINE_LABEL = 'Java 17 (OpenJDK WASM • Powered by CheerpJ)';
+      let initPromise = null;
+      let runCounter = 0;
+
+      // Capture console output inside this sandbox iframe while CheerpJ runs
+      const origLog = console.log.bind(console);
+      const origErr = console.error.bind(console);
+      const origWarn = console.warn.bind(console);
+      let activeOut = null;
+      let activeErr = null;
+
+      console.log = (...args) => {
+        const line = args.map((a) => (typeof a === 'string' ? a : String(a))).join(' ');
+        if (activeOut) activeOut.push(line);
+        origLog(...args);
+      };
+      console.error = (...args) => {
+        const line = args.map((a) => (typeof a === 'string' ? a : String(a))).join(' ');
+        if (activeErr) activeErr.push(line);
+        origErr(...args);
+      };
+      console.warn = (...args) => {
+        origWarn(...args);
+      };
+
+      function postStatus(message) {
+        window.parent.postMessage({ type: 'tmr-java-status', message }, window.location.origin);
+      }
+
+      async function ensureCheerpJ() {
+        if (initPromise) return initPromise;
+        initPromise = (async () => {
+          postStatus('Booting OpenJDK 17 WebAssembly via CheerpJ CDN (first run only)...');
+          if (typeof window.cheerpjInit !== 'function') {
+            throw new Error('CheerpJ loader failed to load from CDN.');
+          }
+          await window.cheerpjInit({ version: 17 });
+        })();
+        try {
+          await initPromise;
+        } catch (err) {
+          initPromise = null;
+          throw err;
+        }
+      }
+
+      function detectPublicClassName(code) {
+        const stripped = code
+          .replace(/\/\*[\s\S]*?\*\//g, '')
+          .replace(/\/\/.*$/gm, '');
+        const match = stripped.match(/\bpublic\s+(?:final\s+)?class\s+([A-Za-z_][A-Za-z0-9_]*)/);
+        return match ? match[1] : 'Solution';
+      }
+
+      function buildHarnessJava(tests) {
+        const cases = tests
+          .map((t, i) => {
+            const expr = (t.javaCheck || 'null').trim();
+            return `
+        {
+            long __t0 = System.nanoTime();
+            try {
+                Object __val = (${expr});
+                double __ms = (System.nanoTime() - __t0) / 1_000_000.0;
+                __sb.append("{\\"actualJson\\":").append(__toJson(__val))
+                    .append(",\\"durationMs\\":").append(String.format(java.util.Locale.US, "%.2f", __ms))
+                    .append("}");
+            } catch (Throwable __ex) {
+                double __ms = (System.nanoTime() - __t0) / 1_000_000.0;
+                Throwable __c = __ex.getCause() != null ? __ex.getCause() : __ex;
+                String __msg = __c.getClass().getSimpleName() + ": " + (__c.getMessage() == null ? "" : __c.getMessage());
+                __sb.append("{\\"error\\":").append(__str(__msg))
+                    .append(",\\"durationMs\\":").append(String.format(java.util.Locale.US, "%.2f", __ms))
+                    .append("}");
+            }
+            ${i < tests.length - 1 ? '__sb.append(",");' : ''}
+        }`;
+          })
+          .join('\n');
+
+        return `import java.io.*;
+import java.lang.reflect.Array;
+import java.util.*;
+
+public class __TableMesaHarness {
+    private static String __str(String s) {
+        if (s == null) return "null";
+        StringBuilder sb = new StringBuilder("\\"");
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            switch (c) {
+                case '\\\\': sb.append("\\\\\\\\"); break;
+                case '"': sb.append("\\\\\\""); break;
+                case '\\n': sb.append("\\\\n"); break;
+                case '\\r': sb.append("\\\\r"); break;
+                case '\\t': sb.append("\\\\t"); break;
+                default: sb.append(c);
+            }
+        }
+        return sb.append('"').toString();
+    }
+
+    private static String __toJson(Object o) {
+        if (o == null) return "null";
+        if (o instanceof String) return __str((String) o);
+        if (o instanceof Character) return __str(String.valueOf(o));
+        if (o instanceof Boolean) return o.toString();
+        if (o instanceof Number) {
+            double d = ((Number) o).doubleValue();
+            if (Double.isNaN(d) || Double.isInfinite(d)) return "null";
+            if (o instanceof Integer || o instanceof Long || o instanceof Short || o instanceof Byte) {
+                return o.toString();
+            }
+            return String.valueOf(d);
+        }
+        if (o.getClass().isArray()) {
+            int len = Array.getLength(o);
+            StringBuilder sb = new StringBuilder("[");
+            for (int i = 0; i < len; i++) {
+                if (i > 0) sb.append(",");
+                sb.append(__toJson(Array.get(o, i)));
+            }
+            return sb.append("]").toString();
+        }
+        if (o instanceof Collection<?>) {
+            StringBuilder sb = new StringBuilder("[");
+            boolean first = true;
+            for (Object item : (Collection<?>) o) {
+                if (!first) sb.append(",");
+                first = false;
+                sb.append(__toJson(item));
+            }
+            return sb.append("]").toString();
+        }
+        if (o instanceof Map<?, ?>) {
+            StringBuilder sb = new StringBuilder("{");
+            boolean first = true;
+            for (Map.Entry<?, ?> e : ((Map<?, ?>) o).entrySet()) {
+                if (!first) sb.append(",");
+                first = false;
+                sb.append(__str(String.valueOf(e.getKey()))).append(":").append(__toJson(e.getValue()));
+            }
+            return sb.append("}").toString();
+        }
+        return __str(String.valueOf(o));
+    }
+
+    public static void main(String[] args) {
+        PrintStream __origOut = System.out;
+        ByteArrayOutputStream __baos = new ByteArrayOutputStream();
+        System.setOut(new PrintStream(__baos));
+        StringBuilder __sb = new StringBuilder("[");
+${cases}
+        __sb.append("]");
+        System.out.flush();
+        System.setOut(__origOut);
+        String __userOut = __baos.toString();
+        __origOut.println("__TMR_JAVA_RESULT__:" + "{\\"cases\\":" + __sb.toString() + ",\\"stdout\\":" + __str(__userOut) + "}");
+    }
+}
+`;
+      }
+
+      function deepEqual(a, b) {
+        if (a === b) return true;
+        if (typeof a === 'number' && typeof b === 'number') {
+          return Math.abs(a - b) < 1e-6;
+        }
+        if (Array.isArray(a) && Array.isArray(b)) {
+          if (a.length !== b.length) return false;
+          for (let i = 0; i < a.length; i++) {
+            if (!deepEqual(a[i], b[i])) return false;
+          }
+          return true;
+        }
+        if (a && b && typeof a === 'object' && typeof b === 'object') {
+          const ka = Object.keys(a);
+          const kb = Object.keys(b);
+          if (ka.length !== kb.length) return false;
+          return ka.every((k) => Object.prototype.hasOwnProperty.call(b, k) && deepEqual(a[k], b[k]));
+        }
+        return false;
+      }
+
+      async function executeJava(code, tests) {
+        const tStart = performance.now();
+        await ensureCheerpJ();
+
+        const runId = ++runCounter;
+        const outDir = `/files/tmr_run_${runId}`;
+        const className = detectPublicClassName(code);
+        const userFile = `/str/${className}.java`;
+        const harnessFile = `/str/__TableMesaHarness.java`;
+
+        postStatus('Compiling Java 17 with OpenJDK javac (in-browser WASM, ~10–30s)...');
+        window.cheerpOSAddStringFile(userFile, code);
+        window.cheerpOSAddStringFile(harnessFile, buildHarnessJava(tests));
+
+        activeOut = [];
+        activeErr = [];
+        let compileCode = 1;
+        try {
+          compileCode = await window.cheerpjRunMain(
+            'com.sun.tools.javac.Main',
+            '',
+            '-d',
+            outDir,
+            userFile,
+            harnessFile
+          );
+        } finally {
+          var javacLogs = [...activeErr, ...activeOut]
+            .filter((l) => l && !l.startsWith('CheerpJ') && !l.includes('cheerp'))
+            .join('\n')
+            .trim();
+          activeOut = null;
+          activeErr = null;
+        }
+
+        if (compileCode !== 0) {
+          const elapsed = Math.round((performance.now() - tStart) * 10) / 10;
+          return {
+            passedAll: false,
+            totalPassed: 0,
+            totalTests: tests.length,
+            results: tests.map((t) => ({
+              name: t.name,
+              passed: false,
+              expected: JSON.stringify(t.expected),
+              error: 'Java compilation failed (see javac diagnostics above)',
+              durationMs: 0,
+            })),
+            stdout: '',
+            stderr: javacLogs || `javac exited with status code ${compileCode}.`,
+            runtimeMs: elapsed,
+            engineLabel: ENGINE_LABEL,
+          };
+        }
+
+        postStatus('Running compiled Java 17 bytecode on OpenJDK WASM...');
+        activeOut = [];
+        activeErr = [];
+        try {
+          await window.cheerpjRunMain('__TableMesaHarness', outDir);
+        } finally {
+          var runOut = [...activeOut];
+          var runErr = [...activeErr].join('\n').trim();
+          activeOut = null;
+          activeErr = null;
+        }
+
+        const markerLine = runOut.find((l) => l.includes('__TMR_JAVA_RESULT__:'));
+        const elapsed = Math.round((performance.now() - tStart) * 10) / 10;
+
+        if (!markerLine) {
+          return {
+            passedAll: false,
+            totalPassed: 0,
+            totalTests: tests.length,
+            results: tests.map((t) => ({
+              name: t.name,
+              passed: false,
+              expected: JSON.stringify(t.expected),
+              error: 'No test harness output received from JVM.',
+              durationMs: 0,
+            })),
+            stdout: runOut.join('\n'),
+            stderr: runErr || 'Java runtime finished without returning test results.',
+            runtimeMs: elapsed,
+            engineLabel: ENGINE_LABEL,
+          };
+        }
+
+        const jsonStr = markerLine.slice(markerLine.indexOf('__TMR_JAVA_RESULT__:') + '__TMR_JAVA_RESULT__:'.length);
+        const parsed = JSON.parse(jsonStr);
+        const rawCases = parsed.cases || [];
+
+        const results = tests.map((t, i) => {
+          const c = rawCases[i];
+          if (!c) {
+            return {
+              name: t.name,
+              passed: false,
+              expected: JSON.stringify(t.expected),
+              error: 'Test did not execute',
+              durationMs: 0,
+            };
+          }
+          if (c.error) {
+            return {
+              name: t.name,
+              passed: false,
+              expected: JSON.stringify(t.expected),
+              error: c.error,
+              durationMs: c.durationMs || 0,
+            };
+          }
+          const passed = deepEqual(c.actualJson, t.expected);
+          return {
+            name: t.name,
+            passed,
+            expected: JSON.stringify(t.expected),
+            actual: JSON.stringify(c.actualJson),
+            durationMs: c.durationMs || 0,
+          };
+        });
+
+        const totalPassed = results.filter((r) => r.passed).length;
+        return {
+          passedAll: totalPassed === tests.length,
+          totalPassed,
+          totalTests: tests.length,
+          results,
+          stdout: (parsed.stdout || '').trimEnd(),
+          stderr: runErr || undefined,
+          runtimeMs: elapsed,
+          engineLabel: ENGINE_LABEL,
+        };
+      }
+
+      window.addEventListener('message', async (event) => {
+        if (event.origin !== window.location.origin) return;
+        const msg = event.data;
+        if (!msg || msg.type !== 'tmr-java-run') return;
+
+        try {
+          const result = await executeJava(msg.code, msg.tests);
+          window.parent.postMessage(
+            { type: 'tmr-java-result', id: msg.id, result },
+            window.location.origin
+          );
+        } catch (err) {
+          window.parent.postMessage(
+            {
+              type: 'tmr-java-result',
+              id: msg.id,
+              result: {
+                passedAll: false,
+                totalPassed: 0,
+                totalTests: msg.tests.length,
+                results: msg.tests.map((t) => ({
+                  name: t.name,
+                  passed: false,
+                  expected: JSON.stringify(t.expected),
+                  error: String(err?.message || err),
+                  durationMs: 0,
+                })),
+                stdout: '',
+                stderr: `Java WASM Sandbox Error: ${String(err?.message || err)}`,
+                runtimeMs: 0,
+                engineLabel: ENGINE_LABEL,
+              },
+            },
+            window.location.origin
+          );
+        }
+      });
+
+      window.parent.postMessage({ type: 'tmr-java-ready' }, window.location.origin);
+    </script>
+  </body>
+</html>

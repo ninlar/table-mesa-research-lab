@@ -1,0 +1,147 @@
+{
+  "mainAssemblyName": "TableMesa.CSharpRunner",
+  "resources": {
+    "hash": "sha256-I29c5oexlfTt8O7KknuQFqXKg3v5PZ8P7l0hYB7UrA4=",
+    "jsModuleNative": {
+      "dotnet.native.js": "sha256-Uc+HxggmSGuU1CkPjbVFhBiqRQ6cUsH1lnQ1keONjkE="
+    },
+    "jsModuleRuntime": {
+      "dotnet.runtime.js": "sha256-yfeZF+44sm5Vmntzx5cJUWTQnreqOew1wNJPII7IWP4="
+    },
+    "wasmNative": {
+      "dotnet.native.wasm": "sha256-Eofly44dOWyqm38tXM2+LqiuBkNn/1PBVC2DqWqZYkI="
+    },
+    "coreAssembly": {},
+    "assembly": {
+      "Microsoft.CodeAnalysis.CSharp.dll": "sha256-xG6ISj8pEP1gmLEEExyuYAwXFq4Usn/+LSLFTH9x/xE=",
+      "Microsoft.CodeAnalysis.dll": "sha256-jZGbzz4vDnTcHnnHE/BpNCAc0jOK0juaQw5TlE68BAg=",
+      "Microsoft.Win32.Primitives.dll": "sha256-ta45Ok1+CRgxtJmkoRMFJlbujDq47D6eofdOEkS1V04=",
+      "System.Collections.Concurrent.dll": "sha256-OPJVMvhh8ZiziskSW8CgP26hcPZYVSMQBpIe5p5BE9k=",
+      "System.Collections.Immutable.dll": "sha256-5666T4RvFgU78zd32WAL/GNfCMI/BZXb9G9FIfJWWXk=",
+      "System.Collections.NonGeneric.dll": "sha256-j6i5bTiay90P2CUWuJal4U7ztvSQW8wW+0e+eOlMCQQ=",
+      "System.Collections.Specialized.dll": "sha256-vSr1IE5gm3LSbwmRZNbruoctoxnXUZ4FpK+zcJ3qGUA=",
+      "System.Collections.dll": "sha256-WsFKua4FrKRERfCLnaM8pgzDge5DrZ4RKlYCFPvWZzY=",
+      "System.ComponentModel.Primitives.dll": "sha256-5p/JCpp9EHOQe8JVhIpUd8gvxIc/u5N3hHGlw2wHdlc=",
+      "System.ComponentModel.TypeConverter.dll": "sha256-MF5SExf4fhJNjIHjbuI04b8lfMEwezCxL75VjZelC4E=",
+      "System.ComponentModel.dll": "sha256-g8WcQxhvkh2YSrlMk95CWkZhHYUI2PdnjD07iyVUGbo=",
+      "System.Console.dll": "sha256-xo2wDXNYLxkjVK6IqZ3cpkkgAbEzcCoVOHwInVq6JgM=",
+      "System.Diagnostics.Contracts.dll": "sha256-dub94XFIW6tPz4CI3MdT7qQUsBW8MJbfOnx3JUU/asA=",
+      "System.Diagnostics.DiagnosticSource.dll": "sha256-qgpKC4esJ8RiIaYL7pHsk7WV2aE0NqwoZ9+Ree6Ws9k=",
+      "System.Diagnostics.StackTrace.dll": "sha256-XhVCpneeokuHGuAq2XqgglP653ahlzkJy7W64yNDXTY=",
+      "System.Diagnostics.Tracing.dll": "sha256-AbqKODU+KpV2IRCiVmfbv3g2VZMUuSjOB6RwfumVx64=",
+      "System.Globalization.dll": "sha256-ipl0lIZ05IQ1FP3GUBnwZpZ22J+n2hP8bNXWtdzr4ec=",
+      "System.IO.Compression.dll": "sha256-P4k6pcAIA4o8OLrh+WxAE+xLyZDafN3rGl6qPlf3tzY=",
+      "System.IO.MemoryMappedFiles.dll": "sha256-PVfkgi0sgG/AELMuwrKPcSVjR0efsMZJqV1Eb2n+c5M=",
+      "System.Linq.Expressions.dll": "sha256-kWQZEg/+lFs9Z9TjuP6tcRjEN/guoYzHnKNoyCxcIVY=",
+      "System.Linq.dll": "sha256-xux2SNKZnQsE4HX6mNeH52sRDEgBuwVQ2KZO4MaKYUA=",
+      "System.Memory.dll": "sha256-dn8nVtaIeEUw4qld64pNpix0aFbSbQQ63yBuL5TGQv0=",
+      "System.Net.Http.dll": "sha256-N2eImozdHVTUuY6i8xo9xCLqbiIsczWGnfQXtx7f0PM=",
+      "System.Net.Primitives.dll": "sha256-2ziWxwQyTlTUgYcEWGMz/c6BpiUOh7kQDJzDf5r6r8o=",
+      "System.Numerics.Vectors.dll": "sha256-+e8ULEcOXAYPDaS8e+ZsreOFQh2qGY2Kkrp9D4ObRUM=",
+      "System.ObjectModel.dll": "sha256-3xzU476mNYB3tg2A34uccemgU8YobbSQCQ5FtEb/16s=",
+      "System.Private.CoreLib.dll": "sha256-uk9xMMn1dTbxubCujTlqu4FJ20RgP+3JPbJwXsxYcKo=",
+      "System.Private.Uri.dll": "sha256-6OjV1lKF/GavsM1HLA9b+oY8heR1hKv4N+tzRx7UDLk=",
+      "System.Private.Xml.Linq.dll": "sha256-jEGhfIqkQ8ibnzcbP0xVnJ8jnaRABC3ptaZ8SZlKwfs=",
+      "System.Private.Xml.dll": "sha256-uPd/py3EljGR7v/st3x0cdo4dHb+VABhfhRvJBuNklE=",
+      "System.Reflection.Emit.ILGeneration.dll": "sha256-TXgwVuv0GG76oM40Lfai5w2o7DirFnMMwIFAAd9OSi4=",
+      "System.Reflection.Emit.Lightweight.dll": "sha256-Esjjl4yqiYOlDxyFw0SLXkUUtBor+Q0iBwePp4Jyqj0=",
+      "System.Reflection.Emit.dll": "sha256-HF40i0I863zi5RtY/IWhEFLJEsFQQWPf8UdjFQElqL0=",
+      "System.Reflection.Metadata.dll": "sha256-j83XZZT3fboTsqnnZl6mgumvhYkk9o8wc3dOwNfYOVU=",
+      "System.Reflection.Primitives.dll": "sha256-qthN/RjlLI0vpPurhv8EQRPQiS+rDxUp1fDTcWiUY9I=",
+      "System.Resources.Writer.dll": "sha256-U53hwUOj6V7OXVCzXYLH47zX91zvrZfD9IkNeS6VxYA=",
+      "System.Runtime.InteropServices.JavaScript.dll": "sha256-gAurSGqmM4NLb/2K/XC+PFy6//Yx1dS03QWtD1emxKQ=",
+      "System.Runtime.InteropServices.dll": "sha256-xzVqfPJi4whalNOGt23NrZnRCTli1FrtOQ4fkyeth88=",
+      "System.Runtime.Intrinsics.dll": "sha256-HLdZ2HBG/Rlmy2X6M3fHaX58lS/riI0fyUfzcupV5ms=",
+      "System.Runtime.Loader.dll": "sha256-QcQhrw2ACw5XgkFgbZ7fZU+GPxMaGrkR77zzACkITwY=",
+      "System.Runtime.Numerics.dll": "sha256-ZrJJvXBTJ+qK1fja59qavv2KqTMHkGch6MzTFNszaAA=",
+      "System.Runtime.Serialization.Formatters.dll": "sha256-3GH730kXx99QV9d/HZsjVD3s07WbdWGuk+9PrUsJcvA=",
+      "System.Runtime.Serialization.Json.dll": "sha256-UHK/R9FS3hq+ZYUr4KFoxzk3FKJAv4eyorJylMQqd1E=",
+      "System.Runtime.Serialization.Primitives.dll": "sha256-mEf8qAYS6VXzCGkAr+/eubb9aPC+OaRcFS69tuT6Esw=",
+      "System.Runtime.Serialization.Xml.dll": "sha256-2v/ghs9bR3kV+GMGUjw0ZdNzy4r06QdQSbhPTEG0yzE=",
+      "System.Runtime.dll": "sha256-m/0YBW2MpbVVPKXbJveUwbyIUERlF/OYVPqQu59LbzE=",
+      "System.Security.Claims.dll": "sha256-DmaGM/BUntQwQyvtRUvBIqiynf4PNz4ZhL38vFlXlNY=",
+      "System.Security.Cryptography.dll": "sha256-QD0Z2aD9AoOE46rvHh5hgQamjnEMV3Bh6wIGit4b4NY=",
+      "System.Security.Principal.Windows.dll": "sha256-T/FJuM96YMeb0wteHEMTU9sdc78tjdDisSAglIKUqZg=",
+      "System.Text.Encoding.CodePages.dll": "sha256-zMgg7P0UWJ2SFadB0cBTZCcQHOEs6cZ9aMY6/xz6vDM=",
+      "System.Text.Encoding.Extensions.dll": "sha256-qYYvsLcEWMl9nmfnNmghurzilEovGBQoZzbm9VzpVvA=",
+      "System.Text.Encodings.Web.dll": "sha256-uCNkUTlEpmwllZFtN6O9g1SmuikBj70VyLw3Wyx8UKo=",
+      "System.Text.Json.dll": "sha256-9QaVq4N3pZfwF1I4yGai14Y7T/qetkSHmhGwdYIKUwk=",
+      "System.Text.RegularExpressions.dll": "sha256-47U/3nNG8LNEdFe+C3hdr5zoOkkh3deTQbMHOkgFrlk=",
+      "System.Threading.Overlapped.dll": "sha256-jk14cyQlcesC0wtpS6+m1/FSrqbDS2soteEtaQ7GSuI=",
+      "System.Threading.Tasks.Parallel.dll": "sha256-8dzkg/ea2u9y2C1nKB8obavBGDguvyRShAQFROie4hY=",
+      "System.Threading.Thread.dll": "sha256-BDlv4OUAIChrKkWDOPpNZdaUIKqP+g3V9nxjKsVgqxE=",
+      "System.Threading.ThreadPool.dll": "sha256-I4KvhboR1dkPz6O1gYrtGQ8mBIViU+Cq5vsuIMLuKWQ=",
+      "System.Threading.dll": "sha256-P8S1vsHDiowG4BUFq+ach5o+g1Ftc7Cw4xUdX/eagFU=",
+      "System.Xml.Linq.dll": "sha256-2i9I7bMw3VSxpHoHeKUJvoQgT4EoqpeGi3R+LfnpugQ=",
+      "System.Xml.ReaderWriter.dll": "sha256-WsqGfeq0uiTq0nRsDMIsVIyZLGGZVTs1b/Dr411czns=",
+      "System.Xml.XDocument.dll": "sha256-Sjc73C7UVmR9cQRUWRmO/eN/RkqlBiX+E6MJlwEZ/F4=",
+      "System.Xml.XPath.XDocument.dll": "sha256-5EFUYIP6BrOKlecvTsEhgFPiGY4w4Kigrl0u5yMqiPs=",
+      "System.Xml.XPath.dll": "sha256-aOudVxmuPKF7O6wBRUzw8VcvjqRwCg9i2gfVITjGa8U=",
+      "System.Xml.XmlSerializer.dll": "sha256-PkLx3recwE02ghR1A3L+s3Ua8EOCrgJdteVRhXDweJo=",
+      "System.dll": "sha256-zcIpLNNm4tNPg+gSAvo9FXLEIqu4BC3D8VyVxgq1IPQ=",
+      "TableMesa.CSharpRunner.dll": "sha256-EHK6IzSjZg4AnKh/+0WZwUPIOwyklMvNv9Ln3tqTfXA=",
+      "netstandard.dll": "sha256-PtUnm1mKE0FIxkkOwA6YNb8NU+dmQsmVndtUEW1qi7Y="
+    },
+    "satelliteResources": {
+      "cs": {
+        "Microsoft.CodeAnalysis.CSharp.resources.dll": "sha256-t3Cow53tdu6IMUkSjAs0OiPEkw6MBZmmHqShidRopSw=",
+        "Microsoft.CodeAnalysis.resources.dll": "sha256-TdCFqjgkxC5p0ktF3bypz3+fytfcPulWvnmSL6YKTlE="
+      },
+      "de": {
+        "Microsoft.CodeAnalysis.CSharp.resources.dll": "sha256-DzuuJuJJY4yiySBMu7vOKxzP6veE9r13txIdFI9nHyk=",
+        "Microsoft.CodeAnalysis.resources.dll": "sha256-SdSRU0+94khe1mvRSii236GpYXgt3g5Tbfno4PDFy98="
+      },
+      "es": {
+        "Microsoft.CodeAnalysis.CSharp.resources.dll": "sha256-rrqQiqETL6OmKXok9SaD20+mvX5/C06sLrifIsU0krE=",
+        "Microsoft.CodeAnalysis.resources.dll": "sha256-DeJfOGAlmToKAxWpTwNHBn2XeXXK5tyivQRewAM6auA="
+      },
+      "fr": {
+        "Microsoft.CodeAnalysis.CSharp.resources.dll": "sha256-PGNISQ6axRIJyBBcMBgcP3mFy2jpy5F+bzkcBo9Fg9w=",
+        "Microsoft.CodeAnalysis.resources.dll": "sha256-IaWPoFMJS5WrmprDroIVYzxOwniwYuPBsGrmn0X5UiM="
+      },
+      "it": {
+        "Microsoft.CodeAnalysis.CSharp.resources.dll": "sha256-kORH92PlC/7Qk24Q9sHweURumCqQeeJglekaykeUIfo=",
+        "Microsoft.CodeAnalysis.resources.dll": "sha256-x9c2YjYDa7fUSklQ1YkVud/0gjXs8Xs499lWR0P9Tt4="
+      },
+      "ja": {
+        "Microsoft.CodeAnalysis.CSharp.resources.dll": "sha256-FopEcYMffbWI6x5hB0DF6Ninaw+CVmqY/LQu+Lt1WtE=",
+        "Microsoft.CodeAnalysis.resources.dll": "sha256-gZvCeuzR1AqVTtWVBc7YeYs33GRxykGGUIh2xwOWs8c="
+      },
+      "ko": {
+        "Microsoft.CodeAnalysis.CSharp.resources.dll": "sha256-qOqvnqKXmXW+XSI/X7/FgtQmwsI5kOAqzcdrvA0dP/s=",
+        "Microsoft.CodeAnalysis.resources.dll": "sha256-tLn7BeDOpx958RAUCOorVedfU9MtNCYMNMYJ0iqWIYs="
+      },
+      "pl": {
+        "Microsoft.CodeAnalysis.CSharp.resources.dll": "sha256-82gBLuB8bt1J3xehHcUlJFFod6KvpERgDHYpfNI7ijU=",
+        "Microsoft.CodeAnalysis.resources.dll": "sha256-0SdxpwF72Zbt1Q3os03Z3gJHTus7m/G2LQShQXi0wFk="
+      },
+      "pt-BR": {
+        "Microsoft.CodeAnalysis.CSharp.resources.dll": "sha256-lvZ/XoRr3f3m6VjUULrnKUOBawgApe4YRLTGm5WTo0M=",
+        "Microsoft.CodeAnalysis.resources.dll": "sha256-reaRmFNLjGFJrSFgy8DWbOjJ5/Zc30Ulq9SzCE8t2TU="
+      },
+      "ru": {
+        "Microsoft.CodeAnalysis.CSharp.resources.dll": "sha256-JQkxBNccPJgLwLr2wBwHL0L119kY4nXSYB1BuiHDxhI=",
+        "Microsoft.CodeAnalysis.resources.dll": "sha256-9iQynEVoeZii9wABgr5Nqzwz8H/L30glBaBHL+0B3uQ="
+      },
+      "tr": {
+        "Microsoft.CodeAnalysis.CSharp.resources.dll": "sha256-dsH4qL19dIFwzw6bkwOfsrwu4HS6Ge7cEPmpvAJuwZc=",
+        "Microsoft.CodeAnalysis.resources.dll": "sha256-Zg+iZhpSTdBUApkXUFCe23LFzOTd7JzcVhJsHhxQvNw="
+      },
+      "zh-Hans": {
+        "Microsoft.CodeAnalysis.CSharp.resources.dll": "sha256-65/Qhq9A1dbsJBI8Jaal6fabRenbTxqFJptid0yH9LQ=",
+        "Microsoft.CodeAnalysis.resources.dll": "sha256-lmSHc03b03HM+t1lIain42unSlrXd8dJ35DqJhGCErs="
+      },
+      "zh-Hant": {
+        "Microsoft.CodeAnalysis.CSharp.resources.dll": "sha256-H0vK7Rf2sYmgpogTqM9fPY0xtiaf0QvMgkud1Fwrmo0=",
+        "Microsoft.CodeAnalysis.resources.dll": "sha256-U3/QPlkMpFApgN/gjVFjpKEV17MwQM1JWnlYGNveMV8="
+      }
+    }
+  },
+  "cacheBootResources": true,
+  "debugLevel": 0,
+  "linkerEnabled": true,
+  "globalizationMode": "invariant",
+  "extensions": {
+    "blazor": {}
+  }
+}
