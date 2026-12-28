@@ -66,7 +66,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               </button>
               <button
                 className="tmr-btn"
-                onClick={() => onSelectProblem(PROBLEMS[10])}
+                onClick={() =>
+                  onSelectProblem(
+                    PROBLEMS.find((p) => p.id === 'db-sql-optimizer-join') ?? PROBLEMS[0]
+                  )
+                }
               >
                 <Terminal size={15} />
                 Try Live SQL + EXPLAIN Lab

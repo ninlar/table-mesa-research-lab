@@ -1,0 +1,932 @@
+import type { LabProblem } from './problems';
+
+/**
+ * Original Table Mesa Research engineering labs focusing on core array patterns:
+ * - Variable Sliding Window
+ * - Converging Two Pointers
+ * - Fast/Slow In-Place Array Compaction
+ * - Difference Array + Prefix Sum
+ * - Monotonic Decreasing Stack
+ * - Binary Search on Answer Space
+ */
+export const ARRAY_PATTERN_LABS: LabProblem[] = [
+  {
+    id: 'arr-sliding-rate-limiter',
+    episode: 'Ep. 4',
+    track: 'DSA',
+    sectorCode: 'SECTOR 01 // SLIDING WINDOW',
+    title: 'API Burst Window: Max Requests in T ms',
+    difficulty: 'Easy',
+    xp: 120,
+    summary:
+      'Find the peak number of API requests arriving inside any inclusive millisecond window using a variable Sliding Window.',
+    description: [
+      'Your edge gateway logs incoming request arrival times in a **sorted** integer array `timestamps` (milliseconds since epoch) and enforces a rolling rate-limit window of `window_ms` milliseconds.',
+      'Implement `max_requests_in_window(timestamps, window_ms)` returning the maximum number of requests that fall inside ANY inclusive window `[t, t + window_ms]` (meaning `timestamps[right] - timestamps[left] <= window_ms`).',
+      'Return `0` if `timestamps` is empty. Aim for `O(N)` time and `O(1)` extra space!',
+    ],
+    examples: [
+      'Input:  timestamps = [100, 250, 400, 950, 1150, 1200], window_ms = 1000\nOutput: 5  (Window [250..1200] spans 950 ms and holds 5 requests)',
+      'Input:  timestamps = [10, 10, 10, 50], window_ms = 0\nOutput: 3  (Three simultaneous requests at t = 10)',
+    ],
+    radarHints: [
+      'Sorted sequence + "maximum elements within a span `<= W`" is a textbook Variable Sliding Window signal.',
+      'Advance `right` from `0` to `n - 1`; whenever `timestamps[right] - timestamps[left] > window_ms`, increment `left` until valid again.',
+      'Because `left` and `right` each move forward at most `N` times, total runtime is strictly `O(N)`!',
+    ],
+    languages: ['python', 'javascript', 'csharp', 'java'],
+    starterCode: {
+      python: `def max_requests_in_window(timestamps: list[int], window_ms: int) -> int:
+    # Expand right pointer and shrink left pointer in O(N)
+    pass
+`,
+      javascript: `function maxRequestsInWindow(timestamps, windowMs) {
+  // Expand right pointer and shrink left pointer in O(N)
+  return 0;
+}
+`,
+      csharp: `using System;
+
+public class Solution
+{
+    public int MaxRequestsInWindow(int[] timestamps, int windowMs)
+    {
+        // Expand right pointer and shrink left pointer in O(N)
+        return 0;
+    }
+}
+`,
+      java: `public class Solution {
+    public int maxRequestsInWindow(int[] timestamps, int windowMs) {
+        // Expand right pointer and shrink left pointer in O(N)
+        return 0;
+    }
+}
+`,
+    },
+    solutionCode: {
+      python: `def max_requests_in_window(timestamps: list[int], window_ms: int) -> int:
+    left = 0
+    best = 0
+    for right, ts in enumerate(timestamps):
+        while ts - timestamps[left] > window_ms:
+            left += 1
+        best = max(best, right - left + 1)
+    return best
+`,
+      javascript: `function maxRequestsInWindow(timestamps, windowMs) {
+  let left = 0, best = 0;
+  for (let right = 0; right < timestamps.length; right++) {
+    while (timestamps[right] - timestamps[left] > windowMs) {
+      left++;
+    }
+    best = Math.max(best, right - left + 1);
+  }
+  return best;
+}
+`,
+      csharp: `using System;
+
+public class Solution
+{
+    public int MaxRequestsInWindow(int[] timestamps, int windowMs)
+    {
+        int left = 0, best = 0;
+        for (int right = 0; right < timestamps.Length; right++)
+        {
+            while (timestamps[right] - timestamps[left] > windowMs)
+                left++;
+            best = Math.Max(best, right - left + 1);
+        }
+        return best;
+    }
+}
+`,
+      java: `public class Solution {
+    public int maxRequestsInWindow(int[] timestamps, int windowMs) {
+        int left = 0, best = 0;
+        for (int right = 0; right < timestamps.length; right++) {
+            while (timestamps[right] - timestamps[left] > windowMs) {
+                left++;
+            }
+            best = Math.max(best, right - left + 1);
+        }
+        return best;
+    }
+}
+`,
+    },
+    tests: [
+      {
+        name: 'Peak burst spans indices 1..5 within 1000 ms',
+        pyCheck: `max_requests_in_window([100, 250, 400, 950, 1150, 1200], 1000)`,
+        jsCheck: `maxRequestsInWindow([100, 250, 400, 950, 1150, 1200], 1000)`,
+        csCheck: `new Solution().MaxRequestsInWindow(new[] { 100, 250, 400, 950, 1150, 1200 }, 1000)`,
+        javaCheck: `new Solution().maxRequestsInWindow(new int[]{100, 250, 400, 950, 1150, 1200}, 1000)`,
+        expected: 5,
+      },
+      {
+        name: 'Inclusive boundary checks (exact window_ms difference)',
+        pyCheck: `max_requests_in_window([0, 500, 1000, 1001, 2000], 1000)`,
+        jsCheck: `maxRequestsInWindow([0, 500, 1000, 1001, 2000], 1000)`,
+        csCheck: `new Solution().MaxRequestsInWindow(new[] { 0, 500, 1000, 1001, 2000 }, 1000)`,
+        javaCheck: `new Solution().maxRequestsInWindow(new int[]{0, 500, 1000, 1001, 2000}, 1000)`,
+        expected: 3,
+      },
+      {
+        name: 'Simultaneous millisecond spike with window_ms = 0',
+        pyCheck: `max_requests_in_window([10, 10, 10, 50], 0)`,
+        jsCheck: `maxRequestsInWindow([10, 10, 10, 50], 0)`,
+        csCheck: `new Solution().MaxRequestsInWindow(new[] { 10, 10, 10, 50 }, 0)`,
+        javaCheck: `new Solution().maxRequestsInWindow(new int[]{10, 10, 10, 50}, 0)`,
+        expected: 3,
+      },
+      {
+        name: 'Empty traffic log returns 0',
+        pyCheck: `max_requests_in_window([], 500)`,
+        jsCheck: `maxRequestsInWindow([], 500)`,
+        csCheck: `new Solution().MaxRequestsInWindow(Array.Empty<int>(), 500)`,
+        javaCheck: `new Solution().maxRequestsInWindow(new int[]{}, 500)`,
+        expected: 0,
+      },
+    ],
+  },
+
+  {
+    id: 'arr-two-ptr-bandwidth',
+    episode: 'Ep. 8',
+    track: 'DSA',
+    sectorCode: 'SECTOR 01 // TWO POINTERS',
+    title: 'CDN Mirror Pair: Closest Bandwidth Match',
+    difficulty: 'Easy',
+    xp: 120,
+    summary:
+      'Pick two distinct edge servers from a sorted capacity array whose combined throughput comes closest to target without exceeding it.',
+    description: [
+      'You are provisioning a failover CDN mirror pair from a **sorted** list of available server bandwidth capacities `capacities` (in Gbps) and a `target` aggregate throughput budget.',
+      'Find two **distinct** servers whose combined capacity `capacities[i] + capacities[j]` is as large as possible while staying `<= target`.',
+      'Return `[capacities[i], capacities[j]]` in ascending order, or `[-1, -1]` if every pair exceeds `target` (or fewer than 2 servers exist).',
+    ],
+    examples: [
+      'Input:  capacities = [10, 20, 35, 50, 75, 90], target = 100\nOutput: [10, 90]  (Exact budget match: 10 + 90 = 100)',
+      'Input:  capacities = [12, 24, 38, 60, 85], target = 80\nOutput: [12, 60]  (Best sum <= 80 is 72)',
+    ],
+    radarHints: [
+      'Sorted array + "pair of elements meeting a sum constraint" = Converging Two Pointers (`lo = 0`, `hi = n - 1`).',
+      'If `capacities[lo] + capacities[hi] <= target`, record it if it beats `bestSum`, then move `lo++` to try a larger sum.',
+      'If the sum exceeds `target`, move `hi--` to bring the sum down — `O(N)` time and `O(1)` space!',
+    ],
+    languages: ['python', 'javascript', 'csharp', 'java'],
+    starterCode: {
+      python: `def closest_bandwidth_pair(capacities: list[int], target: int) -> list[int]:
+    # Use converging two pointers (lo, hi) in O(N) time
+    pass
+`,
+      javascript: `function closestBandwidthPair(capacities, target) {
+  // Use converging two pointers (lo, hi) in O(N) time
+  return [-1, -1];
+}
+`,
+      csharp: `public class Solution
+{
+    public int[] ClosestBandwidthPair(int[] capacities, int target)
+    {
+        // Use converging two pointers (lo, hi) in O(N) time
+        return new[] { -1, -1 };
+    }
+}
+`,
+      java: `public class Solution {
+    public int[] closestBandwidthPair(int[] capacities, int target) {
+        // Use converging two pointers (lo, hi) in O(N) time
+        return new int[]{-1, -1};
+    }
+}
+`,
+    },
+    solutionCode: {
+      python: `def closest_bandwidth_pair(capacities: list[int], target: int) -> list[int]:
+    lo, hi = 0, len(capacities) - 1
+    best_sum = -1
+    best_pair = [-1, -1]
+    while lo < hi:
+        total = capacities[lo] + capacities[hi]
+        if total <= target:
+            if total > best_sum:
+                best_sum = total
+                best_pair = [capacities[lo], capacities[hi]]
+            lo += 1
+        else:
+            hi -= 1
+    return best_pair
+`,
+      javascript: `function closestBandwidthPair(capacities, target) {
+  let lo = 0, hi = capacities.length - 1;
+  let bestSum = -1;
+  let bestPair = [-1, -1];
+  while (lo < hi) {
+    const total = capacities[lo] + capacities[hi];
+    if (total <= target) {
+      if (total > bestSum) {
+        bestSum = total;
+        bestPair = [capacities[lo], capacities[hi]];
+      }
+      lo++;
+    } else {
+      hi--;
+    }
+  }
+  return bestPair;
+}
+`,
+      csharp: `public class Solution
+{
+    public int[] ClosestBandwidthPair(int[] capacities, int target)
+    {
+        int lo = 0, hi = capacities.Length - 1;
+        int bestSum = -1;
+        int[] bestPair = { -1, -1 };
+
+        while (lo < hi)
+        {
+            int total = capacities[lo] + capacities[hi];
+            if (total <= target)
+            {
+                if (total > bestSum)
+                {
+                    bestSum = total;
+                    bestPair = new[] { capacities[lo], capacities[hi] };
+                }
+                lo++;
+            }
+            else
+            {
+                hi--;
+            }
+        }
+        return bestPair;
+    }
+}
+`,
+      java: `public class Solution {
+    public int[] closestBandwidthPair(int[] capacities, int target) {
+        int lo = 0, hi = capacities.length - 1;
+        int bestSum = -1;
+        int[] bestPair = new int[]{-1, -1};
+
+        while (lo < hi) {
+            int total = capacities[lo] + capacities[hi];
+            if (total <= target) {
+                if (total > bestSum) {
+                    bestSum = total;
+                    bestPair = new int[]{capacities[lo], capacities[hi]};
+                }
+                lo++;
+            } else {
+                hi--;
+            }
+        }
+        return bestPair;
+    }
+}
+`,
+    },
+    tests: [
+      {
+        name: 'Finds exact target match at endpoints',
+        pyCheck: `closest_bandwidth_pair([10, 20, 35, 50, 75, 90], 100)`,
+        jsCheck: `closestBandwidthPair([10, 20, 35, 50, 75, 90], 100)`,
+        csCheck: `new Solution().ClosestBandwidthPair(new[] { 10, 20, 35, 50, 75, 90 }, 100)`,
+        javaCheck: `new Solution().closestBandwidthPair(new int[]{10, 20, 35, 50, 75, 90}, 100)`,
+        expected: [10, 90],
+      },
+      {
+        name: 'Finds closest pair under budget when exact match does not exist',
+        pyCheck: `closest_bandwidth_pair([12, 24, 38, 60, 85], 80)`,
+        jsCheck: `closestBandwidthPair([12, 24, 38, 60, 85], 80)`,
+        csCheck: `new Solution().ClosestBandwidthPair(new[] { 12, 24, 38, 60, 85 }, 80)`,
+        javaCheck: `new Solution().closestBandwidthPair(new int[]{12, 24, 38, 60, 85}, 80)`,
+        expected: [12, 60],
+      },
+      {
+        name: 'Returns [-1, -1] when all pairs exceed target',
+        pyCheck: `closest_bandwidth_pair([40, 50, 60], 75)`,
+        jsCheck: `closestBandwidthPair([40, 50, 60], 75)`,
+        csCheck: `new Solution().ClosestBandwidthPair(new[] { 40, 50, 60 }, 75)`,
+        javaCheck: `new Solution().closestBandwidthPair(new int[]{40, 50, 60}, 75)`,
+        expected: [-1, -1],
+      },
+    ],
+  },
+
+  {
+    id: 'arr-two-ptr-compact-log',
+    episode: 'Ep. 29',
+    track: 'DSA',
+    sectorCode: 'SECTOR 01 // ARRAYS',
+    title: 'In-Place Telemetry Log Compaction',
+    difficulty: 'Easy',
+    xp: 110,
+    summary:
+      'Strip corrupt zero packets and collapse consecutive duplicate sensor readings in a single Fast/Slow pointer pass.',
+    description: [
+      'An embedded sensor writes integer readings into a flat buffer `readings`, where `0` marks a dropped/corrupt packet and consecutive identical non-zero values are redundant heartbeats.',
+      'Implement `compact_telemetry(readings)` to remove all `0` values AND collapse consecutive duplicate non-zero values (including duplicates that become adjacent once `0`s are skipped!), preserving original order.',
+      'Solve it in a single `O(N)` pass using a Fast/Slow read-write pointer pattern!',
+    ],
+    examples: [
+      'Input:  readings = [0, 5, 5, 0, 5, 3, 3, 3, 5, 0]\nOutput: [5, 3, 5]  (Zeros dropped, adjacent 5s and 3s collapsed)',
+      'Input:  readings = [-4, -4, 7, 0, 7, 9]\nOutput: [-4, 7, 9]',
+    ],
+    radarHints: [
+      'Maintain a `write` index pointing to the end of the compacted prefix inside `readings` itself.',
+      'Advance `read` across every element: skip if `val == 0`; otherwise write `val` at `readings[write++]` ONLY when `write == 0` or `readings[write - 1] != val`.',
+      'Return the compacted prefix `readings[:write]` — zero hash sets needed!',
+    ],
+    languages: ['python', 'javascript', 'csharp', 'java'],
+    starterCode: {
+      python: `def compact_telemetry(readings: list[int]) -> list[int]:
+    # Compact in-place with a slow write pointer and return readings[:write]
+    pass
+`,
+      javascript: `function compactTelemetry(readings) {
+  // Compact in-place with a slow write pointer and return readings.slice(0, write)
+  return [];
+}
+`,
+      csharp: `using System;
+
+public class Solution
+{
+    public int[] CompactTelemetry(int[] readings)
+    {
+        // Compact in-place with a slow write pointer and return readings[..write]
+        return Array.Empty<int>();
+    }
+}
+`,
+      java: `import java.util.*;
+
+public class Solution {
+    public int[] compactTelemetry(int[] readings) {
+        // Compact in-place with a slow write pointer and return Arrays.copyOf(readings, write)
+        return new int[0];
+    }
+}
+`,
+    },
+    solutionCode: {
+      python: `def compact_telemetry(readings: list[int]) -> list[int]:
+    write = 0
+    for val in readings:
+        if val == 0:
+            continue
+        if write == 0 or readings[write - 1] != val:
+            readings[write] = val
+            write += 1
+    return readings[:write]
+`,
+      javascript: `function compactTelemetry(readings) {
+  let write = 0;
+  for (let read = 0; read < readings.length; read++) {
+    const val = readings[read];
+    if (val === 0) continue;
+    if (write === 0 || readings[write - 1] !== val) {
+      readings[write++] = val;
+    }
+  }
+  return readings.slice(0, write);
+}
+`,
+      csharp: `using System;
+
+public class Solution
+{
+    public int[] CompactTelemetry(int[] readings)
+    {
+        int write = 0;
+        for (int read = 0; read < readings.Length; read++)
+        {
+            int val = readings[read];
+            if (val == 0) continue;
+            if (write == 0 || readings[write - 1] != val)
+                readings[write++] = val;
+        }
+        return readings[..write];
+    }
+}
+`,
+      java: `import java.util.*;
+
+public class Solution {
+    public int[] compactTelemetry(int[] readings) {
+        int write = 0;
+        for (int read = 0; read < readings.length; read++) {
+            int val = readings[read];
+            if (val == 0) continue;
+            if (write == 0 || readings[write - 1] != val) {
+                readings[write++] = val;
+            }
+        }
+        return Arrays.copyOf(readings, write);
+    }
+}
+`,
+    },
+    tests: [
+      {
+        name: 'Removes zeros and collapses duplicates across dropped packets',
+        pyCheck: `compact_telemetry([0, 5, 5, 0, 5, 3, 3, 3, 5, 0])`,
+        jsCheck: `compactTelemetry([0, 5, 5, 0, 5, 3, 3, 3, 5, 0])`,
+        csCheck: `new Solution().CompactTelemetry(new[] { 0, 5, 5, 0, 5, 3, 3, 3, 5, 0 })`,
+        javaCheck: `new Solution().compactTelemetry(new int[]{0, 5, 5, 0, 5, 3, 3, 3, 5, 0})`,
+        expected: [5, 3, 5],
+      },
+      {
+        name: 'All-zero corrupt stream compacts to empty array',
+        pyCheck: `compact_telemetry([0, 0, 0])`,
+        jsCheck: `compactTelemetry([0, 0, 0])`,
+        csCheck: `new Solution().CompactTelemetry(new[] { 0, 0, 0 })`,
+        javaCheck: `new Solution().compactTelemetry(new int[]{0, 0, 0})`,
+        expected: [],
+      },
+      {
+        name: 'Preserves negative sensor values cleanly',
+        pyCheck: `compact_telemetry([-4, -4, 7, 0, 7, 9])`,
+        jsCheck: `compactTelemetry([-4, -4, 7, 0, 7, 9])`,
+        csCheck: `new Solution().CompactTelemetry(new[] { -4, -4, 7, 0, 7, 9 })`,
+        javaCheck: `new Solution().compactTelemetry(new int[]{-4, -4, 7, 0, 7, 9})`,
+        expected: [-4, 7, 9],
+      },
+    ],
+  },
+
+  {
+    id: 'arr-prefix-diff-fleet',
+    episode: 'Ep. 29',
+    track: 'Systems',
+    sectorCode: 'SECTOR 03 // DIFFERENCE ARRAY',
+    title: 'Cluster Autoscaler: Peak Concurrent GPUs',
+    difficulty: 'Medium',
+    xp: 140,
+    summary:
+      'Compute peak concurrent GPU demand across scheduled cluster jobs in O(Jobs + Slots) using a Difference Array & Prefix Sum.',
+    description: [
+      'A training cluster schedules jobs across `num_slots` discrete time slots `0 .. num_slots - 1`. Each job is `[start_slot, end_slot, gpus]` requiring `gpus` GPUs for every slot from `start_slot` through `end_slot` **inclusive**.',
+      'Instead of naively looping through every slot of every job (`O(Jobs * Slots)`), use a **Difference Array** (`diff[start] += gpus`, `diff[end + 1] -= gpus`) and a single prefix-sum sweep to return the **peak GPU count** required in any single slot!',
+    ],
+    examples: [
+      'Input:  num_slots = 6, jobs = [[0, 2, 4], [1, 4, 3], [2, 3, 5]]\nOutput: 12  (At slot 2, all three jobs overlap: 4 + 3 + 5 = 12 GPUs)',
+    ],
+    radarHints: [
+      'Many range-add updates `[L, R] += delta` followed by a final scan is the signature **Difference Array** radar pattern!',
+      'Allocate `diff` of length `num_slots + 1` so `diff[end + 1] -= gpus` never goes out of bounds.',
+      'Sweep `running += diff[i]` across `0 .. num_slots - 1` and track `max(peak, running)` in `O(Jobs + Slots)`.',
+    ],
+    languages: ['python', 'javascript', 'csharp', 'java'],
+    starterCode: {
+      python: `def peak_gpu_demand(num_slots: int, jobs: list[list[int]]) -> int:
+    # Apply O(1) difference-array endpoints and sweep prefix sum
+    pass
+`,
+      javascript: `function peakGpuDemand(numSlots, jobs) {
+  // Apply O(1) difference-array endpoints and sweep prefix sum
+  return 0;
+}
+`,
+      csharp: `using System;
+
+public class Solution
+{
+    public int PeakGpuDemand(int numSlots, int[][] jobs)
+    {
+        // Apply O(1) difference-array endpoints and sweep prefix sum
+        return 0;
+    }
+}
+`,
+      java: `public class Solution {
+    public int peakGpuDemand(int numSlots, int[][] jobs) {
+        // Apply O(1) difference-array endpoints and sweep prefix sum
+        return 0;
+    }
+}
+`,
+    },
+    solutionCode: {
+      python: `def peak_gpu_demand(num_slots: int, jobs: list[list[int]]) -> int:
+    diff = [0] * (num_slots + 1)
+    for start, end, gpus in jobs:
+        diff[start] += gpus
+        diff[end + 1] -= gpus
+    running = 0
+    peak = 0
+    for i in range(num_slots):
+        running += diff[i]
+        if running > peak:
+            peak = running
+    return peak
+`,
+      javascript: `function peakGpuDemand(numSlots, jobs) {
+  const diff = new Array(numSlots + 1).fill(0);
+  for (const [start, end, gpus] of jobs) {
+    diff[start] += gpus;
+    diff[end + 1] -= gpus;
+  }
+  let running = 0, peak = 0;
+  for (let i = 0; i < numSlots; i++) {
+    running += diff[i];
+    if (running > peak) peak = running;
+  }
+  return peak;
+}
+`,
+      csharp: `using System;
+
+public class Solution
+{
+    public int PeakGpuDemand(int numSlots, int[][] jobs)
+    {
+        var diff = new int[numSlots + 1];
+        foreach (var job in jobs)
+        {
+            diff[job[0]] += job[2];
+            diff[job[1] + 1] -= job[2];
+        }
+        int running = 0, peak = 0;
+        for (int i = 0; i < numSlots; i++)
+        {
+            running += diff[i];
+            if (running > peak) peak = running;
+        }
+        return peak;
+    }
+}
+`,
+      java: `public class Solution {
+    public int peakGpuDemand(int numSlots, int[][] jobs) {
+        int[] diff = new int[numSlots + 1];
+        for (int[] job : jobs) {
+            diff[job[0]] += job[2];
+            diff[job[1] + 1] -= job[2];
+        }
+        int running = 0, peak = 0;
+        for (int i = 0; i < numSlots; i++) {
+            running += diff[i];
+            if (running > peak) peak = running;
+        }
+        return peak;
+    }
+}
+`,
+    },
+    tests: [
+      {
+        name: 'Three overlapping GPU training jobs peak at slot 2',
+        pyCheck: `peak_gpu_demand(6, [[0, 2, 4], [1, 4, 3], [2, 3, 5]])`,
+        jsCheck: `peakGpuDemand(6, [[0, 2, 4], [1, 4, 3], [2, 3, 5]])`,
+        csCheck: `new Solution().PeakGpuDemand(6, new[] { new[] { 0, 2, 4 }, new[] { 1, 4, 3 }, new[] { 2, 3, 5 } })`,
+        javaCheck: `new Solution().peakGpuDemand(6, new int[][]{{0, 2, 4}, {1, 4, 3}, {2, 3, 5}})`,
+        expected: 12,
+      },
+      {
+        name: 'Back-to-back non-overlapping windows do not double count',
+        pyCheck: `peak_gpu_demand(5, [[0, 1, 2], [2, 4, 6]])`,
+        jsCheck: `peakGpuDemand(5, [[0, 1, 2], [2, 4, 6]])`,
+        csCheck: `new Solution().PeakGpuDemand(5, new[] { new[] { 0, 1, 2 }, new[] { 2, 4, 6 } })`,
+        javaCheck: `new Solution().peakGpuDemand(5, new int[][]{{0, 1, 2}, {2, 4, 6}})`,
+        expected: 6,
+      },
+      {
+        name: 'Empty cluster schedule returns 0',
+        pyCheck: `peak_gpu_demand(4, [])`,
+        jsCheck: `peakGpuDemand(4, [])`,
+        csCheck: `new Solution().PeakGpuDemand(4, Array.Empty<int[]>())`,
+        javaCheck: `new Solution().peakGpuDemand(4, new int[][]{})`,
+        expected: 0,
+      },
+    ],
+  },
+
+  {
+    id: 'arr-mono-stack-latency',
+    episode: 'Ep. 2',
+    track: 'Systems',
+    sectorCode: 'SECTOR 03 // MONOTONIC STACK',
+    title: 'Latency Spike Radar: Hours Until Worse p99',
+    difficulty: 'Medium',
+    xp: 140,
+    summary:
+      'Compute how many hours later a strictly higher p99 latency spike hits for every hour in O(N) using a Monotonic Decreasing Stack.',
+    description: [
+      'Given an array `latencies` of hourly p99 API latencies (in ms), return an array `wait` of the same length where `wait[i]` is the number of hours after hour `i` until a **strictly higher** latency occurs.',
+      'If no future hour has a strictly higher latency than `latencies[i]`, set `wait[i] = 0`.',
+      'Solve this in `O(N)` time using a Monotonic Stack storing unresolved hour indices!',
+    ],
+    examples: [
+      'Input:  latencies = [40, 42, 39, 38, 55, 50]\nOutput: [1, 3, 2, 1, 0, 0]',
+      'Input:  latencies = [90, 80, 70, 60]\nOutput: [0, 0, 0, 0]',
+    ],
+    radarHints: [
+      '"Next strictly greater element to the right" is the #1 Monotonic Decreasing Stack trigger.',
+      'Store **indices** (not just values!) on the stack so you can compute `i - prev_idx` the instant a larger spike arrives.',
+      'Each index is pushed once and popped at most once — guaranteeing strict `O(N)` runtime!',
+    ],
+    languages: ['python', 'javascript', 'csharp', 'java'],
+    starterCode: {
+      python: `def hours_until_spike(latencies: list[int]) -> list[int]:
+    # Use a monotonic decreasing stack of indices for O(N) time
+    pass
+`,
+      javascript: `function hoursUntilSpike(latencies) {
+  // Use a monotonic decreasing stack of indices for O(N) time
+  return [];
+}
+`,
+      csharp: `using System.Collections.Generic;
+
+public class Solution
+{
+    public int[] HoursUntilSpike(int[] latencies)
+    {
+        // Use a monotonic decreasing stack of indices for O(N) time
+        return new int[latencies.Length];
+    }
+}
+`,
+      java: `import java.util.*;
+
+public class Solution {
+    public int[] hoursUntilSpike(int[] latencies) {
+        // Use a monotonic decreasing stack of indices for O(N) time
+        return new int[latencies.length];
+    }
+}
+`,
+    },
+    solutionCode: {
+      python: `def hours_until_spike(latencies: list[int]) -> list[int]:
+    wait = [0] * len(latencies)
+    stack = []
+    for i, val in enumerate(latencies):
+        while stack and latencies[stack[-1]] < val:
+            prev = stack.pop()
+            wait[prev] = i - prev
+        stack.append(i)
+    return wait
+`,
+      javascript: `function hoursUntilSpike(latencies) {
+  const wait = new Array(latencies.length).fill(0);
+  const stack = [];
+  for (let i = 0; i < latencies.length; i++) {
+    while (stack.length && latencies[stack[stack.length - 1]] < latencies[i]) {
+      const prev = stack.pop();
+      wait[prev] = i - prev;
+    }
+    stack.push(i);
+  }
+  return wait;
+}
+`,
+      csharp: `using System.Collections.Generic;
+
+public class Solution
+{
+    public int[] HoursUntilSpike(int[] latencies)
+    {
+        var wait = new int[latencies.Length];
+        var stack = new Stack<int>();
+        for (int i = 0; i < latencies.Length; i++)
+        {
+            while (stack.Count > 0 && latencies[stack.Peek()] < latencies[i])
+            {
+                int prev = stack.Pop();
+                wait[prev] = i - prev;
+            }
+            stack.Push(i);
+        }
+        return wait;
+    }
+}
+`,
+      java: `import java.util.*;
+
+public class Solution {
+    public int[] hoursUntilSpike(int[] latencies) {
+        int[] wait = new int[latencies.length];
+        Deque<Integer> stack = new ArrayDeque<>();
+        for (int i = 0; i < latencies.length; i++) {
+            while (!stack.isEmpty() && latencies[stack.peek()] < latencies[i]) {
+                int prev = stack.pop();
+                wait[prev] = i - prev;
+            }
+            stack.push(i);
+        }
+        return wait;
+    }
+}
+`,
+    },
+    tests: [
+      {
+        name: 'Resolves nested dips when a major 55 ms spike hits',
+        pyCheck: `hours_until_spike([40, 42, 39, 38, 55, 50])`,
+        jsCheck: `hoursUntilSpike([40, 42, 39, 38, 55, 50])`,
+        csCheck: `new Solution().HoursUntilSpike(new[] { 40, 42, 39, 38, 55, 50 })`,
+        javaCheck: `new Solution().hoursUntilSpike(new int[]{40, 42, 39, 38, 55, 50})`,
+        expected: [1, 3, 2, 1, 0, 0],
+      },
+      {
+        name: 'Monotonically improving latency yields all zeros',
+        pyCheck: `hours_until_spike([90, 80, 70, 60])`,
+        jsCheck: `hoursUntilSpike([90, 80, 70, 60])`,
+        csCheck: `new Solution().HoursUntilSpike(new[] { 90, 80, 70, 60 })`,
+        javaCheck: `new Solution().hoursUntilSpike(new int[]{90, 80, 70, 60})`,
+        expected: [0, 0, 0, 0],
+      },
+      {
+        name: 'Equal latency does not count as strictly higher',
+        pyCheck: `hours_until_spike([30, 30, 35])`,
+        jsCheck: `hoursUntilSpike([30, 30, 35])`,
+        csCheck: `new Solution().HoursUntilSpike(new[] { 30, 30, 35 })`,
+        javaCheck: `new Solution().hoursUntilSpike(new int[]{30, 30, 35})`,
+        expected: [2, 1, 0],
+      },
+    ],
+  },
+
+  {
+    id: 'arr-bsearch-shard-cap',
+    episode: 'Ep. 29',
+    track: 'Systems',
+    sectorCode: 'SECTOR 03 // BINARY SEARCH',
+    title: 'Log Archiver: Minimum Disk Shard Capacity',
+    difficulty: 'Hard',
+    xp: 170,
+    summary:
+      'Use Binary Search on the Answer Space + a greedy feasibility check to pack ordered log files across at most K disk shards.',
+    description: [
+      'An observability pipeline archives an ordered sequence of daily log files with sizes `sizes` (in MB) across at most `max_shards` contiguous disk shards—files **cannot** be reordered or split across shards.',
+      'Implement `min_shard_capacity(sizes, max_shards)` returning the **minimum shard capacity** (in MB) so that every file fits sequentially within `max_shards` shards!',
+    ],
+    examples: [
+      'Input:  sizes = [12, 8, 15, 10, 6], max_shards = 3\nOutput: 20  (Shards: [12, 8]=20, [15]=15, [10, 6]=16)',
+      'Input:  sizes = [5, 5, 5, 5], max_shards = 2\nOutput: 10',
+    ],
+    radarHints: [
+      '"Minimize the maximum bucket capacity" with a monotonic yes/no feasibility check = **Binary Search on Answer**!',
+      'Lower bound is `lo = max(sizes)` (every file must fit), upper bound is `hi = sum(sizes)` (all files in 1 shard).',
+      'For a candidate `mid`, greedily pack files left-to-right and count how many shards you open; if `shards <= max_shards`, shrink `hi = mid`, else raise `lo = mid + 1`.',
+    ],
+    languages: ['python', 'javascript', 'csharp', 'java'],
+    starterCode: {
+      python: `def min_shard_capacity(sizes: list[int], max_shards: int) -> int:
+    # Binary search capacity between max(sizes) and sum(sizes)
+    pass
+`,
+      javascript: `function minShardCapacity(sizes, maxShards) {
+  // Binary search capacity between max(sizes) and sum(sizes)
+  return 0;
+}
+`,
+      csharp: `using System.Linq;
+
+public class Solution
+{
+    public int MinShardCapacity(int[] sizes, int maxShards)
+    {
+        // Binary search capacity between sizes.Max() and sizes.Sum()
+        return 0;
+    }
+}
+`,
+      java: `public class Solution {
+    public int minShardCapacity(int[] sizes, int maxShards) {
+        // Binary search capacity between max(sizes) and sum(sizes)
+        return 0;
+    }
+}
+`,
+    },
+    solutionCode: {
+      python: `def min_shard_capacity(sizes: list[int], max_shards: int) -> int:
+    lo, hi = max(sizes), sum(sizes)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        shards, load = 1, 0
+        for s in sizes:
+            if load + s > mid:
+                shards += 1
+                load = s
+            else:
+                load += s
+        if shards <= max_shards:
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+`,
+      javascript: `function minShardCapacity(sizes, maxShards) {
+  let lo = Math.max(...sizes);
+  let hi = sizes.reduce((a, b) => a + b, 0);
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    let shards = 1, load = 0;
+    for (const s of sizes) {
+      if (load + s > mid) {
+        shards++;
+        load = s;
+      } else {
+        load += s;
+      }
+    }
+    if (shards <= maxShards) hi = mid;
+    else lo = mid + 1;
+  }
+  return lo;
+}
+`,
+      csharp: `using System.Linq;
+
+public class Solution
+{
+    public int MinShardCapacity(int[] sizes, int maxShards)
+    {
+        int lo = sizes.Max(), hi = sizes.Sum();
+        while (lo < hi)
+        {
+            int mid = lo + (hi - lo) / 2;
+            int shards = 1, load = 0;
+            foreach (int s in sizes)
+            {
+                if (load + s > mid)
+                {
+                    shards++;
+                    load = s;
+                }
+                else
+                {
+                    load += s;
+                }
+            }
+            if (shards <= maxShards) hi = mid;
+            else lo = mid + 1;
+        }
+        return lo;
+    }
+}
+`,
+      java: `public class Solution {
+    public int minShardCapacity(int[] sizes, int maxShards) {
+        int lo = 0, hi = 0;
+        for (int s : sizes) {
+            if (s > lo) lo = s;
+            hi += s;
+        }
+        while (lo < hi) {
+            int mid = lo + (hi - lo) / 2;
+            int shards = 1, load = 0;
+            for (int s : sizes) {
+                if (load + s > mid) {
+                    shards++;
+                    load = s;
+                } else {
+                    load += s;
+                }
+            }
+            if (shards <= maxShards) hi = mid;
+            else lo = mid + 1;
+        }
+        return lo;
+    }
+}
+`,
+    },
+    tests: [
+      {
+        name: 'Optimal 3-shard split packs tightly into 20 MB',
+        pyCheck: `min_shard_capacity([12, 8, 15, 10, 6], 3)`,
+        jsCheck: `minShardCapacity([12, 8, 15, 10, 6], 3)`,
+        csCheck: `new Solution().MinShardCapacity(new[] { 12, 8, 15, 10, 6 }, 3)`,
+        javaCheck: `new Solution().minShardCapacity(new int[]{12, 8, 15, 10, 6}, 3)`,
+        expected: 20,
+      },
+      {
+        name: 'Evenly splits uniform log chunks across 2 shards',
+        pyCheck: `min_shard_capacity([5, 5, 5, 5], 2)`,
+        jsCheck: `minShardCapacity([5, 5, 5, 5], 2)`,
+        csCheck: `new Solution().MinShardCapacity(new[] { 5, 5, 5, 5 }, 2)`,
+        javaCheck: `new Solution().minShardCapacity(new int[]{5, 5, 5, 5}, 2)`,
+        expected: 10,
+      },
+      {
+        name: 'One shard per file reduces answer to largest single file',
+        pyCheck: `min_shard_capacity([7, 25, 10], 3)`,
+        jsCheck: `minShardCapacity([7, 25, 10], 3)`,
+        csCheck: `new Solution().MinShardCapacity(new[] { 7, 25, 10 }, 3)`,
+        javaCheck: `new Solution().minShardCapacity(new int[]{7, 25, 10}, 3)`,
+        expected: 25,
+      },
+    ],
+  },
+];

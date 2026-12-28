@@ -1,4 +1,5 @@
 import type { LabTestCase, LanguageId } from '../runners/types';
+import { ARRAY_PATTERN_LABS } from './arrayPatternLabs';
 
 export type TrackId =
   | 'DSA'
@@ -1835,4 +1836,5 @@ ORDER BY account_id ASC;
       },
     ],
   },
+  ...ARRAY_PATTERN_LABS,
 ];
