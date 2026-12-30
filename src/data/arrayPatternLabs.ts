@@ -1320,6 +1320,7 @@ public class Solution {
   {
     id: 'sys-lz77-compressor',
     episode: 'Ep. 65',
+    youtubeVideoId: 'hmfsOqpNuTM',
     track: 'Systems',
     sectorCode: 'SECTOR 03 // DATA COMPRESSION',
     title: 'Mini-DEFLATE: LZ77 Sliding Window Compressor',
