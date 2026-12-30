@@ -13,6 +13,7 @@ export const ARRAY_PATTERN_LABS: LabProblem[] = [
   {
     id: 'arr-sliding-rate-limiter',
     episode: 'Ep. 4',
+    youtubeVideoId: 'X2RocSNcOeY',
     track: 'DSA',
     sectorCode: 'SECTOR 01 // SLIDING WINDOW',
     title: 'API Burst Window: Max Requests in T ms',
@@ -155,6 +156,7 @@ public class Solution
   {
     id: 'arr-two-ptr-bandwidth',
     episode: 'Ep. 8',
+    youtubeVideoId: 'k07WWtLoU1A',
     track: 'DSA',
     sectorCode: 'SECTOR 01 // TWO POINTERS',
     title: 'CDN Mirror Pair: Closest Bandwidth Match',
@@ -322,6 +324,7 @@ public class Solution
   {
     id: 'arr-two-ptr-compact-log',
     episode: 'Ep. 29',
+    youtubeVideoId: '2XuA7SIk0Rc',
     track: 'DSA',
     sectorCode: 'SECTOR 01 // ARRAYS',
     title: 'In-Place Telemetry Log Compaction',
@@ -464,6 +467,7 @@ public class Solution {
   {
     id: 'arr-prefix-diff-fleet',
     episode: 'Ep. 29',
+    youtubeVideoId: '2XuA7SIk0Rc',
     track: 'Systems',
     sectorCode: 'SECTOR 03 // DIFFERENCE ARRAY',
     title: 'Cluster Autoscaler: Peak Concurrent GPUs',
@@ -610,7 +614,8 @@ public class Solution
 
   {
     id: 'arr-mono-stack-latency',
-    episode: 'Ep. 2',
+    episode: 'Ep. 42',
+    youtubeVideoId: 'axlM0XScTF4',
     track: 'Systems',
     sectorCode: 'SECTOR 03 // MONOTONIC STACK',
     title: 'Latency Spike Radar: Hours Until Worse p99',
@@ -758,6 +763,7 @@ public class Solution {
   {
     id: 'arr-bsearch-shard-cap',
     episode: 'Ep. 29',
+    youtubeVideoId: '2XuA7SIk0Rc',
     track: 'Systems',
     sectorCode: 'SECTOR 03 // BINARY SEARCH',
     title: 'Log Archiver: Minimum Disk Shard Capacity',
@@ -926,6 +932,150 @@ public class Solution
         csCheck: `new Solution().MinShardCapacity(new[] { 7, 25, 10 }, 3)`,
         javaCheck: `new Solution().minShardCapacity(new int[]{7, 25, 10}, 3)`,
         expected: 25,
+      },
+    ],
+  },
+
+  {
+    id: 'sys-kafka-partition-lag',
+    episode: 'Ep. 63',
+    track: 'Systems',
+    sectorCode: 'SECTOR 03 // KAFKA STREAMING',
+    title: 'Kafka Consumer Group: Partition Assigner & Lag',
+    difficulty: 'Medium',
+    xp: 150,
+    summary:
+      'Assign topic partitions round-robin across a Kafka consumer group and calculate each consumer\'s total offset lag!',
+    description: [
+      'In Apache Kafka (Episode 63), a topic is split into `num_partitions` append-only logs (`0 .. num_partitions - 1`). Each partition `p` has a latest produced `end_offsets[p]` and a consumer group\'s last `committed_offsets[p]`.',
+      'Using Kafka\'s classic **Round-Robin** partition assignor over a sorted list of active `consumers`, partition `p` is assigned to `consumers[p % len(consumers)]`.',
+      'Implement `consumer_group_lag(consumers, end_offsets, committed_offsets)` returning a dictionary/map from each `consumer_id` to its **total lag** across all assigned partitions (`max(0, end_offsets[p] - committed_offsets[p])`). Idle consumers with no assigned partitions MUST still appear in the output with lag `0`!',
+    ],
+    examples: [
+      'Input:  consumers = ["c1", "c2"], end_offsets = [120, 85, 200], committed_offsets = [100, 85, 150]\nOutput: {"c1": 70, "c2": 0}  (c1 gets P0 lag 20 + P2 lag 50 = 70; c2 gets P1 lag 0)',
+      'Input:  consumers = ["c1", "c2", "c3"], end_offsets = [50, 40], committed_offsets = [10, 25]\nOutput: {"c1": 40, "c2": 15, "c3": 0}  (More consumers than partitions -> c3 sits idle!)',
+    ],
+    radarHints: [
+      'Initialize every consumer in your result map with `0` first so extra idle consumers (`len(consumers) > num_partitions`) are never omitted!',
+      'Loop `p` from `0` to `len(end_offsets) - 1`, map `owner = consumers[p % len(consumers)]`, and add `max(0, end_offsets[p] - committed_offsets[p])`.',
+      'Remember Kafka\'s Golden Scaling Rule: max active parallelism in one consumer group is capped at `num_partitions`!',
+    ],
+    languages: ['python', 'javascript', 'csharp', 'java'],
+    starterCode: {
+      python: `def consumer_group_lag(consumers: list[str], end_offsets: list[int], committed_offsets: list[int]) -> dict[str, int]:
+    # Assign partitions round-robin and sum offset lag per consumer
+    pass
+`,
+      javascript: `function consumerGroupLag(consumers, endOffsets, committedOffsets) {
+  // Assign partitions round-robin and sum offset lag per consumer
+  return {};
+}
+`,
+      csharp: `using System;
+using System.Collections.Generic;
+
+public class Solution
+{
+    public Dictionary<string, int> ConsumerGroupLag(string[] consumers, int[] endOffsets, int[] committedOffsets)
+    {
+        // Assign partitions round-robin and sum offset lag per consumer
+        return new Dictionary<string, int>();
+    }
+}
+`,
+      java: `import java.util.*;
+
+public class Solution {
+    public Map<String, Integer> consumerGroupLag(String[] consumers, int[] endOffsets, int[] committedOffsets) {
+        // Assign partitions round-robin and sum offset lag per consumer
+        return new LinkedHashMap<>();
+    }
+}
+`,
+    },
+    solutionCode: {
+      python: `def consumer_group_lag(consumers: list[str], end_offsets: list[int], committed_offsets: list[int]) -> dict[str, int]:
+    lag = {c: 0 for c in consumers}
+    if not consumers:
+        return lag
+    for p, end_off in enumerate(end_offsets):
+        owner = consumers[p % len(consumers)]
+        lag[owner] += max(0, end_off - committed_offsets[p])
+    return lag
+`,
+      javascript: `function consumerGroupLag(consumers, endOffsets, committedOffsets) {
+  const lag = {};
+  for (const c of consumers) lag[c] = 0;
+  if (consumers.length === 0) return lag;
+  for (let p = 0; p < endOffsets.length; p++) {
+    const owner = consumers[p % consumers.length];
+    lag[owner] += Math.max(0, endOffsets[p] - committedOffsets[p]);
+  }
+  return lag;
+}
+`,
+      csharp: `using System;
+using System.Collections.Generic;
+
+public class Solution
+{
+    public Dictionary<string, int> ConsumerGroupLag(string[] consumers, int[] endOffsets, int[] committedOffsets)
+    {
+        var lag = new Dictionary<string, int>();
+        foreach (var c in consumers) lag[c] = 0;
+        if (consumers.Length == 0) return lag;
+
+        for (int p = 0; p < endOffsets.Length; p++)
+        {
+            var owner = consumers[p % consumers.Length];
+            lag[owner] += Math.Max(0, endOffsets[p] - committedOffsets[p]);
+        }
+        return lag;
+    }
+}
+`,
+      java: `import java.util.*;
+
+public class Solution {
+    public Map<String, Integer> consumerGroupLag(String[] consumers, int[] endOffsets, int[] committedOffsets) {
+        Map<String, Integer> lag = new LinkedHashMap<>();
+        for (String c : consumers) lag.put(c, 0);
+        if (consumers.length == 0) return lag;
+
+        for (int p = 0; p < endOffsets.length; p++) {
+            String owner = consumers[p % consumers.length];
+            int delta = Math.max(0, endOffsets[p] - committedOffsets[p]);
+            lag.put(owner, lag.get(owner) + delta);
+        }
+        return lag;
+    }
+}
+`,
+    },
+    tests: [
+      {
+        name: 'Round-robin assigns 3 partitions across 2 consumers',
+        pyCheck: `consumer_group_lag(["c1", "c2"], [120, 85, 200], [100, 85, 150])`,
+        jsCheck: `consumerGroupLag(["c1", "c2"], [120, 85, 200], [100, 85, 150])`,
+        csCheck: `new Solution().ConsumerGroupLag(new[] { "c1", "c2" }, new[] { 120, 85, 200 }, new[] { 100, 85, 150 })`,
+        javaCheck: `new Solution().consumerGroupLag(new String[]{"c1", "c2"}, new int[]{120, 85, 200}, new int[]{100, 85, 150})`,
+        expected: { c1: 70, c2: 0 },
+      },
+      {
+        name: 'Extra idle consumer beyond partition count gets 0 lag',
+        pyCheck: `consumer_group_lag(["c1", "c2", "c3"], [50, 40], [10, 25])`,
+        jsCheck: `consumerGroupLag(["c1", "c2", "c3"], [50, 40], [10, 25])`,
+        csCheck: `new Solution().ConsumerGroupLag(new[] { "c1", "c2", "c3" }, new[] { 50, 40 }, new[] { 10, 25 })`,
+        javaCheck: `new Solution().consumerGroupLag(new String[]{"c1", "c2", "c3"}, new int[]{50, 40}, new int[]{10, 25})`,
+        expected: { c1: 40, c2: 15, c3: 0 },
+      },
+      {
+        name: 'Caught-up consumer group reports all zeros (clamps negative delta)',
+        pyCheck: `consumer_group_lag(["worker-a", "worker-b"], [100, 200], [100, 205])`,
+        jsCheck: `consumerGroupLag(["worker-a", "worker-b"], [100, 200], [100, 205])`,
+        csCheck: `new Solution().ConsumerGroupLag(new[] { "worker-a", "worker-b" }, new[] { 100, 200 }, new[] { 100, 205 })`,
+        javaCheck: `new Solution().consumerGroupLag(new String[]{"worker-a", "worker-b"}, new int[]{100, 200}, new int[]{100, 205})`,
+        expected: { 'worker-a': 0, 'worker-b': 0 },
       },
     ],
   },

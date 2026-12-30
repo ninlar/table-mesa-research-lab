@@ -43,6 +43,7 @@ export const PROBLEMS: LabProblem[] = [
   {
     id: 'bfs-nearest-exit',
     episode: 'Ep. 1',
+    youtubeVideoId: 'amLR1FaDuH4',
     track: 'DSA',
     sectorCode: 'SECTOR 01 // BFS',
     title: 'Nearest Exit from Entrance in Maze',
@@ -234,6 +235,7 @@ public class Solution {
   {
     id: 'stack-simplify-path',
     episode: 'Ep. 2',
+    youtubeVideoId: 'web_SQawu8o',
     track: 'DSA',
     sectorCode: 'SECTOR 01 // STACK',
     title: 'Simplify Unix File Path',
@@ -365,6 +367,7 @@ public class Solution {
   {
     id: 'heap-top-k-frequent',
     episode: 'Ep. 3',
+    youtubeVideoId: 'qy-WHDXAxlY',
     track: 'DSA',
     sectorCode: 'SECTOR 01 // HEAPS',
     title: 'Top K Frequent Elements',
@@ -495,6 +498,7 @@ public class Solution {
   {
     id: 'lru-cache-engine',
     episode: 'Ep. 5',
+    youtubeVideoId: 'o8rQdfKUzMs',
     track: 'DSA',
     sectorCode: 'SECTOR 01 // HASH + LIST',
     title: 'Design an O(1) LRU Cache',
@@ -701,6 +705,7 @@ public class LRUCache {
   {
     id: 'ai-bpe-merge',
     episode: 'Ep. 44',
+    youtubeVideoId: 'a_jf2gZ5zOE',
     track: 'AI & LLMs',
     sectorCode: 'SECTOR 02 // LLM TOKENIZER',
     title: 'Byte-Pair Encoding (BPE) Merge Step',
@@ -885,6 +890,7 @@ public class Solution {
   {
     id: 'ai-scaled-attention',
     episode: 'Ep. 45',
+    youtubeVideoId: 'ffXoXngceyY',
     track: 'AI & LLMs',
     sectorCode: 'SECTOR 02 // TRANSFORMERS',
     title: 'Numerically Stable Softmax & Attention',
@@ -1041,6 +1047,7 @@ public class Solution {
   {
     id: 'sys-consistent-hash-ring',
     episode: 'Ep. 52',
+    youtubeVideoId: 'nLkuZPX1EWg',
     track: 'Systems',
     sectorCode: 'SECTOR 03 // DISTRIBUTED',
     title: 'Consistent Hash Ring Router',
@@ -1160,6 +1167,7 @@ public class Solution {
   {
     id: 'net-tcp-cwnd-sim',
     episode: 'Ep. 53',
+    youtubeVideoId: 'Hldkg9ZlgrQ',
     track: 'Networking',
     sectorCode: 'SECTOR 04 // TCP',
     title: 'Simulate TCP Slow Start & AIMD Sawtooth',
@@ -1311,6 +1319,7 @@ public class Solution {
   {
     id: 'comp-ssa-optimizer',
     episode: 'Ep. 56',
+    youtubeVideoId: 'DAMfprDhL2M',
     track: 'Compilers',
     sectorCode: 'SECTOR 05 // LLVM SSA',
     title: 'LLVM-Style SSA Constant Folder & DCE',
@@ -1535,6 +1544,7 @@ public class Solution {
   {
     id: 'comp-tricolor-gc',
     episode: 'Ep. 57',
+    youtubeVideoId: 'nu_T7W2fUJw',
     track: 'Compilers',
     sectorCode: 'SECTOR 05 // RUNTIME GC',
     title: 'Tri-Color Mark-and-Sweep GC',
@@ -1704,6 +1714,7 @@ public class Solution {
   {
     id: 'db-sql-optimizer-join',
     episode: 'Ep. 60',
+    youtubeVideoId: 'V990HTb87oA',
     track: 'Databases',
     sectorCode: 'SECTOR 06 // SQL OPTIMIZER',
     title: 'SQL Lab: Country Revenue Join + EXPLAIN',
@@ -1770,6 +1781,7 @@ ORDER BY total_spent DESC;
   {
     id: 'db-sql-mvcc-snapshot',
     episode: 'Ep. 59',
+    youtubeVideoId: 'e-RL-My3MD8',
     track: 'Databases',
     sectorCode: 'SECTOR 06 // MVCC ENGINE',
     title: 'SQL Lab: Query MVCC Snapshot Visibility',

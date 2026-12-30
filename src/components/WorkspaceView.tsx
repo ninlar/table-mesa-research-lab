@@ -184,9 +184,13 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({
           </div>
 
           <a
-            href={`https://www.youtube.com/@table-mesa-research/search?query=${encodeURIComponent(
-              problem.title
-            )}`}
+            href={
+              problem.youtubeVideoId
+                ? `https://www.youtube.com/watch?v=${problem.youtubeVideoId}`
+                : `https://www.youtube.com/@table-mesa-research/search?query=${encodeURIComponent(
+                    problem.title
+                  )}`
+            }
             target="_blank"
             rel="noreferrer"
             className="tmr-tab"
