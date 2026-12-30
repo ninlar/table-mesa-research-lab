@@ -939,6 +939,7 @@ public class Solution
   {
     id: 'sys-kafka-partition-lag',
     episode: 'Ep. 63',
+    youtubeVideoId: 'grgffLx4Qjc',
     track: 'Systems',
     sectorCode: 'SECTOR 03 // KAFKA STREAMING',
     title: 'Kafka Consumer Group: Partition Assigner & Lag',
