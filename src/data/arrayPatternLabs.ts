@@ -1080,4 +1080,239 @@ public class Solution {
       },
     ],
   },
+
+  {
+    id: 'sys-git-merge-base',
+    episode: 'Ep. 64',
+    track: 'Systems',
+    sectorCode: 'SECTOR 03 // GIT INTERNALS',
+    title: 'Mini-Git Engine: Find Commit DAG Merge Base',
+    difficulty: 'Medium',
+    xp: 160,
+    summary:
+      'Walk a Git Commit DAG backward from two branch heads (handling multi-parent merge commits!) to find their closest Merge Base.',
+    description: [
+      'When you run `git merge feature`, Git inspects the **Commit DAG** (`parents`, mapping each commit hash to its list of parent hashes — `[]` for root commits, 1 parent for normal commits, and 2 parents for merge commits!) to locate the **Merge Base** between `head_a` and `head_b`.',
+      'Implement `find_merge_base(parents, head_a, head_b)` returning the common ancestor commit `c` reachable from BOTH `head_a` and `head_b` that minimizes total edge distance `dist(head_a, c) + dist(head_b, c)`.',
+      'Break any distance ties alphabetically by commit hash, and return `""` if the two branches share no common ancestor (unrelated histories)!',
+    ],
+    examples: [
+      'Input:  parents = {"c1":[], "c2":["c1"], "c3":["c2"], "c4":["c2"], "c5":["c4"]}, head_a = "c3", head_b = "c5"\nOutput: "c2"  (dist(c3,c2)=1 + dist(c5,c2)=2 = 3)',
+      'Input:  Diamond merge DAG {"r":[], "a1":["r"], "b1":["r"], "m1":["a1","b1"], "a2":["m1"], "b2":["b1"]}, head_a="a2", head_b="b2"\nOutput: "b1"  (Merge commit m1 connects a2 to b1!)',
+    ],
+    radarHints: [
+      'Because merge commits can have TWO parents, a Git history is a **DAG** (not a tree) — run Breadth-First Search (BFS) backward from `head_a` to compute `dist_a[node]`.',
+      'Run a second BFS backward from `head_b` to compute `dist_b[node]`.',
+      'Scan every commit present in BOTH `dist_a` and `dist_b`, picking the minimum `(dist_a[c] + dist_b[c], c)`!',
+    ],
+    languages: ['python', 'javascript', 'csharp', 'java'],
+    starterCode: {
+      python: `from collections import deque
+
+def find_merge_base(parents: dict[str, list[str]], head_a: str, head_b: str) -> str:
+    # Dual BFS backward through parent pointers to find minimum-distance common ancestor
+    pass
+`,
+      javascript: `function findMergeBase(parents, headA, headB) {
+  // Dual BFS backward through parent pointers to find minimum-distance common ancestor
+  return "";
+}
+`,
+      csharp: `using System;
+using System.Collections.Generic;
+
+public class Solution
+{
+    public string FindMergeBase(Dictionary<string, string[]> parents, string headA, string headB)
+    {
+        // Dual BFS backward through parent pointers to find minimum-distance common ancestor
+        return "";
+    }
+}
+`,
+      java: `import java.util.*;
+
+public class Solution {
+    public String findMergeBase(Map<String, List<String>> parents, String headA, String headB) {
+        // Dual BFS backward through parent pointers to find minimum-distance common ancestor
+        return "";
+    }
+}
+`,
+    },
+    solutionCode: {
+      python: `from collections import deque
+
+def find_merge_base(parents: dict[str, list[str]], head_a: str, head_b: str) -> str:
+    def bfs(start: str) -> dict[str, int]:
+        dist = {start: 0}
+        q = deque([start])
+        while q:
+            cur = q.popleft()
+            for p in parents.get(cur, []):
+                if p not in dist:
+                    dist[p] = dist[cur] + 1
+                    q.append(p)
+        return dist
+
+    da = bfs(head_a)
+    db = bfs(head_b)
+    common = [c for c in da if c in db]
+    if not common:
+        return ""
+    return min(common, key=lambda c: (da[c] + db[c], c))
+`,
+      javascript: `function findMergeBase(parents, headA, headB) {
+  const bfs = (start) => {
+    const dist = new Map([[start, 0]]);
+    const q = [start];
+    let i = 0;
+    while (i < q.length) {
+      const cur = q[i++];
+      for (const p of (parents[cur] || [])) {
+        if (!dist.has(p)) {
+          dist.set(p, dist.get(cur) + 1);
+          q.push(p);
+        }
+      }
+    }
+    return dist;
+  };
+
+  const da = bfs(headA);
+  const db = bfs(headB);
+  let best = "";
+  let bestScore = Infinity;
+  for (const [c, d1] of da.entries()) {
+    if (!db.has(c)) continue;
+    const score = d1 + db.get(c);
+    if (score < bestScore || (score === bestScore && c < best)) {
+      bestScore = score;
+      best = c;
+    }
+  }
+  return best;
+}
+`,
+      csharp: `using System;
+using System.Collections.Generic;
+
+public class Solution
+{
+    public string FindMergeBase(Dictionary<string, string[]> parents, string headA, string headB)
+    {
+        Dictionary<string, int> Bfs(string start)
+        {
+            var dist = new Dictionary<string, int> { [start] = 0 };
+            var q = new Queue<string>();
+            q.Enqueue(start);
+            while (q.Count > 0)
+            {
+                var cur = q.Dequeue();
+                if (!parents.TryGetValue(cur, out var ps)) continue;
+                foreach (var p in ps)
+                {
+                    if (!dist.ContainsKey(p))
+                    {
+                        dist[p] = dist[cur] + 1;
+                        q.Enqueue(p);
+                    }
+                }
+            }
+            return dist;
+        }
+
+        var da = Bfs(headA);
+        var db = Bfs(headB);
+        string best = "";
+        int bestScore = int.MaxValue;
+
+        foreach (var (c, d1) in da)
+        {
+            if (!db.TryGetValue(c, out int d2)) continue;
+            int score = d1 + d2;
+            if (score < bestScore || (score == bestScore && string.CompareOrdinal(c, best) < 0))
+            {
+                bestScore = score;
+                best = c;
+            }
+        }
+        return best;
+    }
+}
+`,
+      java: `import java.util.*;
+
+public class Solution {
+    private Map<String, Integer> bfs(Map<String, List<String>> parents, String start) {
+        Map<String, Integer> dist = new HashMap<>();
+        Deque<String> q = new ArrayDeque<>();
+        dist.put(start, 0);
+        q.offer(start);
+        while (!q.isEmpty()) {
+            String cur = q.poll();
+            for (String p : parents.getOrDefault(cur, List.of())) {
+                if (!dist.containsKey(p)) {
+                    dist.put(p, dist.get(cur) + 1);
+                    q.offer(p);
+                }
+            }
+        }
+        return dist;
+    }
+
+    public String findMergeBase(Map<String, List<String>> parents, String headA, String headB) {
+        Map<String, Integer> da = bfs(parents, headA);
+        Map<String, Integer> db = bfs(parents, headB);
+        String best = "";
+        int bestScore = Integer.MAX_VALUE;
+        for (Map.Entry<String, Integer> e : da.entrySet()) {
+            String c = e.getKey();
+            if (!db.containsKey(c)) continue;
+            int score = e.getValue() + db.get(c);
+            if (score < bestScore || (score == bestScore && c.compareTo(best) < 0)) {
+                bestScore = score;
+                best = c;
+            }
+        }
+        return best;
+    }
+}
+`,
+    },
+    tests: [
+      {
+        name: 'Classic diverged feature branch finds exact fork point c2',
+        pyCheck: `find_merge_base({"c1":[],"c2":["c1"],"c3":["c2"],"c4":["c2"],"c5":["c4"]}, "c3", "c5")`,
+        jsCheck: `findMergeBase({"c1":[],"c2":["c1"],"c3":["c2"],"c4":["c2"],"c5":["c4"]}, "c3", "c5")`,
+        csCheck: `new Solution().FindMergeBase(new Dictionary<string, string[]> { ["c1"] = Array.Empty<string>(), ["c2"] = new[] { "c1" }, ["c3"] = new[] { "c2" }, ["c4"] = new[] { "c2" }, ["c5"] = new[] { "c4" } }, "c3", "c5")`,
+        javaCheck: `new Solution().findMergeBase(Map.of("c1", List.of(), "c2", List.of("c1"), "c3", List.of("c2"), "c4", List.of("c2"), "c5", List.of("c4")), "c3", "c5")`,
+        expected: 'c2',
+      },
+      {
+        name: 'Traverses 2-parent merge commit in diamond DAG to find b1',
+        pyCheck: `find_merge_base({"r":[],"a1":["r"],"b1":["r"],"m1":["a1","b1"],"a2":["m1"],"b2":["b1"]}, "a2", "b2")`,
+        jsCheck: `findMergeBase({"r":[],"a1":["r"],"b1":["r"],"m1":["a1","b1"],"a2":["m1"],"b2":["b1"]}, "a2", "b2")`,
+        csCheck: `new Solution().FindMergeBase(new Dictionary<string, string[]> { ["r"] = Array.Empty<string>(), ["a1"] = new[] { "r" }, ["b1"] = new[] { "r" }, ["m1"] = new[] { "a1", "b1" }, ["a2"] = new[] { "m1" }, ["b2"] = new[] { "b1" } }, "a2", "b2")`,
+        javaCheck: `new Solution().findMergeBase(Map.of("r", List.of(), "a1", List.of("r"), "b1", List.of("r"), "m1", List.of("a1", "b1"), "a2", List.of("m1"), "b2", List.of("b1")), "a2", "b2")`,
+        expected: 'b1',
+      },
+      {
+        name: 'Fast-forward ancestor returns the ancestor head itself',
+        pyCheck: `find_merge_base({"c1":[],"c2":["c1"],"c3":["c2"]}, "c1", "c3")`,
+        jsCheck: `findMergeBase({"c1":[],"c2":["c1"],"c3":["c2"]}, "c1", "c3")`,
+        csCheck: `new Solution().FindMergeBase(new Dictionary<string, string[]> { ["c1"] = Array.Empty<string>(), ["c2"] = new[] { "c1" }, ["c3"] = new[] { "c2" } }, "c1", "c3")`,
+        javaCheck: `new Solution().findMergeBase(Map.of("c1", List.of(), "c2", List.of("c1"), "c3", List.of("c2")), "c1", "c3")`,
+        expected: 'c1',
+      },
+      {
+        name: 'Unrelated orphan histories return empty string',
+        pyCheck: `find_merge_base({"a1":[],"b1":[]}, "a1", "b1")`,
+        jsCheck: `findMergeBase({"a1":[],"b1":[]}, "a1", "b1")`,
+        csCheck: `new Solution().FindMergeBase(new Dictionary<string, string[]> { ["a1"] = Array.Empty<string>(), ["b1"] = Array.Empty<string>() }, "a1", "b1")`,
+        javaCheck: `new Solution().findMergeBase(Map.of("a1", List.of(), "b1", List.of()), "a1", "b1")`,
+        expected: '',
+      },
+    ],
+  },
 ];
