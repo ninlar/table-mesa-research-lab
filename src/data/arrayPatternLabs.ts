@@ -1316,4 +1316,223 @@ public class Solution {
       },
     ],
   },
+
+  {
+    id: 'sys-lz77-compressor',
+    episode: 'Ep. 65',
+    track: 'Systems',
+    sectorCode: 'SECTOR 03 // DATA COMPRESSION',
+    title: 'Mini-DEFLATE: LZ77 Sliding Window Compressor',
+    difficulty: 'Medium',
+    xp: 165,
+    summary:
+      'Compress a string using the exact LZ77 sliding-window back-reference engine (including overlapping self-copies!) powering gzip, PNG, and ZIP.',
+    description: [
+      'Before Huffman coding runs inside **DEFLATE (gzip, ZIP, PNG)**, **LZ77** scans a sliding lookback window of the previous `window_size` characters to replace repeated substrings with compact back-reference pointers.',
+      'Implement `lz77_compress(text, window_size)` returning a list of string tokens. At index `i`, search all lookback distances `1 <= dist <= min(window_size, i)` for the longest matching substring starting at `i - dist` (overlapping matches where `i - dist + k >= i` are allowed — that is how DEFLATE crushes repeated runs!).',
+      'If the longest match has length `>= 3`, emit `"@<dist>,<len>"` (for example `"@7,4"`) and advance `i` by `len`. Break length ties by choosing the **smallest `dist`** (most recent match). Otherwise, emit the single literal character `text[i]` and advance `i` by `1`.',
+    ],
+    examples: [
+      'Input:  text = "abracadabra", window_size = 10\nOutput: ["a", "b", "r", "a", "c", "a", "d", "@7,4"]  ("abra" repeats 7 chars back!)',
+      'Input:  text = "aaaaaaaa", window_size = 8\nOutput: ["a", "@1,7"]  (Overlapping self-copy crushes 8 bytes into 2 tokens!)',
+    ],
+    radarHints: [
+      'Scan `dist` from `1` up to `min(window_size, i)` and only update `best_len` on strict `length > best_len` — that automatically breaks ties in favor of the smallest distance!',
+      'Compare `text[i - dist + length] == text[i + length]` character-by-character so matches naturally extend across `i` for run-length self-copies like `"a"` -> `"aaaaaaaa"`.',
+      'Only emit `"@dist,len"` when `best_len >= 3` — shorter matches cost more bits than raw literals in real DEFLATE!',
+    ],
+    languages: ['python', 'javascript', 'csharp', 'java'],
+    starterCode: {
+      python: `def lz77_compress(text: str, window_size: int) -> list[str]:
+    # Greedy LZ77 sliding-window encoder with minimum match length 3
+    pass
+`,
+      javascript: `function lz77Compress(text, windowSize) {
+  // Greedy LZ77 sliding-window encoder with minimum match length 3
+  return [];
+}
+`,
+      csharp: `using System;
+using System.Collections.Generic;
+
+public class Solution
+{
+    public string[] Lz77Compress(string text, int windowSize)
+    {
+        // Greedy LZ77 sliding-window encoder with minimum match length 3
+        return Array.Empty<string>();
+    }
+}
+`,
+      java: `import java.util.*;
+
+public class Solution {
+    public List<String> lz77Compress(String text, int windowSize) {
+        // Greedy LZ77 sliding-window encoder with minimum match length 3
+        return new ArrayList<>();
+    }
+}
+`,
+    },
+    solutionCode: {
+      python: `def lz77_compress(text: str, window_size: int) -> list[str]:
+    out = []
+    i = 0
+    n = len(text)
+    while i < n:
+        best_len = 0
+        best_dist = 0
+        max_dist = min(window_size, i)
+        for dist in range(1, max_dist + 1):
+            length = 0
+            while i + length < n and text[i - dist + length] == text[i + length]:
+                length += 1
+            if length > best_len:
+                best_len = length
+                best_dist = dist
+        if best_len >= 3:
+            out.append(f"@{best_dist},{best_len}")
+            i += best_len
+        else:
+            out.append(text[i])
+            i += 1
+    return out
+`,
+      javascript: `function lz77Compress(text, windowSize) {
+  const out = [];
+  let i = 0;
+  const n = text.length;
+  while (i < n) {
+    let bestLen = 0;
+    let bestDist = 0;
+    const maxDist = Math.min(windowSize, i);
+    for (let dist = 1; dist <= maxDist; dist++) {
+      let len = 0;
+      while (i + len < n && text[i - dist + len] === text[i + len]) {
+        len++;
+      }
+      if (len > bestLen) {
+        bestLen = len;
+        bestDist = dist;
+      }
+    }
+    if (bestLen >= 3) {
+      out.push("@" + bestDist + "," + bestLen);
+      i += bestLen;
+    } else {
+      out.push(text[i]);
+      i += 1;
+    }
+  }
+  return out;
+}
+`,
+      csharp: `using System;
+using System.Collections.Generic;
+
+public class Solution
+{
+    public string[] Lz77Compress(string text, int windowSize)
+    {
+        var outTokens = new List<string>();
+        int i = 0, n = text.Length;
+        while (i < n)
+        {
+            int bestLen = 0, bestDist = 0;
+            int maxDist = Math.Min(windowSize, i);
+            for (int dist = 1; dist <= maxDist; dist++)
+            {
+                int len = 0;
+                while (i + len < n && text[i - dist + len] == text[i + len])
+                {
+                    len++;
+                }
+                if (len > bestLen)
+                {
+                    bestLen = len;
+                    bestDist = dist;
+                }
+            }
+            if (bestLen >= 3)
+            {
+                outTokens.Add($"@{bestDist},{bestLen}");
+                i += bestLen;
+            }
+            else
+            {
+                outTokens.Add(text[i].ToString());
+                i += 1;
+            }
+        }
+        return outTokens.ToArray();
+    }
+}
+`,
+      java: `import java.util.*;
+
+public class Solution {
+    public List<String> lz77Compress(String text, int windowSize) {
+        List<String> out = new ArrayList<>();
+        int i = 0, n = text.length();
+        while (i < n) {
+            int bestLen = 0, bestDist = 0;
+            int maxDist = Math.min(windowSize, i);
+            for (int dist = 1; dist <= maxDist; dist++) {
+                int len = 0;
+                while (i + len < n && text.charAt(i - dist + len) == text.charAt(i + len)) {
+                    len++;
+                }
+                if (len > bestLen) {
+                    bestLen = len;
+                    bestDist = dist;
+                }
+            }
+            if (bestLen >= 3) {
+                out.add("@" + bestDist + "," + bestLen);
+                i += bestLen;
+            } else {
+                out.add(String.valueOf(text.charAt(i)));
+                i += 1;
+            }
+        }
+        return out;
+    }
+}
+`,
+    },
+    tests: [
+      {
+        name: 'Compresses repeated "abra" inside sliding window',
+        pyCheck: `lz77_compress("abracadabra", 10)`,
+        jsCheck: `lz77Compress("abracadabra", 10)`,
+        csCheck: `new Solution().Lz77Compress("abracadabra", 10)`,
+        javaCheck: `new Solution().lz77Compress("abracadabra", 10)`,
+        expected: ['a', 'b', 'r', 'a', 'c', 'a', 'd', '@7,4'],
+      },
+      {
+        name: 'Overlapping self-copy crushes repeated run like real DEFLATE',
+        pyCheck: `lz77_compress("aaaaaaaa", 8)`,
+        jsCheck: `lz77Compress("aaaaaaaa", 8)`,
+        csCheck: `new Solution().Lz77Compress("aaaaaaaa", 8)`,
+        javaCheck: `new Solution().lz77Compress("aaaaaaaa", 8)`,
+        expected: ['a', '@1,7'],
+      },
+      {
+        name: 'Respects sliding window eviction when match falls out of range',
+        pyCheck: `lz77_compress("xyz12345xyz", 5)`,
+        jsCheck: `lz77Compress("xyz12345xyz", 5)`,
+        csCheck: `new Solution().Lz77Compress("xyz12345xyz", 5)`,
+        javaCheck: `new Solution().lz77Compress("xyz12345xyz", 5)`,
+        expected: ['x', 'y', 'z', '1', '2', '3', '4', '5', 'x', 'y', 'z'],
+      },
+      {
+        name: 'Tie-breaks equal-length matches by picking smallest distance',
+        pyCheck: `lz77_compress("abcXabcYabc", 10)`,
+        jsCheck: `lz77Compress("abcXabcYabc", 10)`,
+        csCheck: `new Solution().Lz77Compress("abcXabcYabc", 10)`,
+        javaCheck: `new Solution().lz77Compress("abcXabcYabc", 10)`,
+        expected: ['a', 'b', 'c', 'X', '@4,3', 'Y', '@4,3'],
+      },
+    ],
+  },
 ];
