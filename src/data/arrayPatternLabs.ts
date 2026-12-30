@@ -1084,6 +1084,7 @@ public class Solution {
   {
     id: 'sys-git-merge-base',
     episode: 'Ep. 64',
+    youtubeVideoId: 'wmpvd4Z8sBA',
     track: 'Systems',
     sectorCode: 'SECTOR 03 // GIT INTERNALS',
     title: 'Mini-Git Engine: Find Commit DAG Merge Base',
