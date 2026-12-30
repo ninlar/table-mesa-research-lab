@@ -408,7 +408,7 @@ body {
 /* Lab Cards Grid */
 .tmr-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
   gap: 18px;
 }
 
@@ -942,4 +942,227 @@ body {
 
 .tmr-spin {
   animation: tmr-spin 1s linear infinite;
+}
+
+/* ============================================================================
+   Responsive Tablet & Mobile Layout (Phones 360px - 980px)
+   ============================================================================ */
+@media (max-width: 980px) {
+  .tmr-header {
+    height: auto;
+    min-height: 58px;
+    flex-wrap: wrap;
+    row-gap: 10px;
+    column-gap: 12px;
+    padding: 10px 16px;
+  }
+
+  .tmr-pane-left {
+    border-right: none;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .tmr-pane-scroll {
+    padding: 18px 16px 26px;
+  }
+
+  .tmr-editor-wrap {
+    height: 360px;
+    min-height: 320px;
+  }
+
+  .tmr-console {
+    height: auto;
+    min-height: 210px;
+    max-height: 380px;
+  }
+}
+
+@media (max-width: 720px) {
+  /* Clean two-row mobile header:
+     Row 1: Brand on left, Auth/Stats on right
+     Row 2: Nav links cleanly underneath with full touch spacing */
+  .tmr-header {
+    padding: 10px 12px;
+    row-gap: 8px;
+    column-gap: 8px;
+  }
+
+  .tmr-brand {
+    gap: 8px;
+    order: 1;
+  }
+
+  .tmr-brand img {
+    width: 28px;
+    height: 28px;
+  }
+
+  .tmr-brand-title {
+    font-size: 13.5px;
+  }
+
+  .tmr-brand-sub {
+    font-size: 8.5px;
+    letter-spacing: 0.1em;
+  }
+
+  .tmr-header-stats {
+    order: 2;
+    gap: 6px;
+    margin-left: auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .tmr-stat-pill {
+    padding: 4px 8px;
+    font-size: 11px;
+    gap: 4px;
+  }
+
+  .tmr-auth-btn {
+    padding: 5px 9px;
+    font-size: 11px;
+  }
+
+  .tmr-user-pill {
+    padding: 3px 6px 3px 8px;
+    font-size: 11px;
+    gap: 5px;
+  }
+
+  .tmr-user-name {
+    max-width: 82px;
+  }
+
+  .tmr-nav-links {
+    order: 3;
+    width: 100%;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    gap: 8px;
+  }
+
+  .tmr-nav-btn {
+    flex: 1;
+    justify-content: center;
+    padding: 7px 10px;
+    font-size: 11.5px;
+    background: var(--bg-panel);
+    border-color: var(--border-subtle);
+  }
+
+  /* Catalog mobile spacing */
+  .tmr-container {
+    padding: 16px 14px 48px;
+  }
+
+  .tmr-hero-overlay {
+    padding: 20px 18px;
+    gap: 18px;
+  }
+
+  .tmr-hero-badge {
+    font-size: 10px;
+    padding: 4px 10px;
+  }
+
+  .tmr-hero p {
+    font-size: 13.5px;
+    margin-bottom: 16px;
+  }
+
+  .tmr-hero-actions {
+    width: 100%;
+    gap: 8px;
+  }
+
+  .tmr-hero-actions .tmr-btn {
+    flex: 1 1 100%;
+    padding: 10px 14px;
+  }
+
+  .tmr-hero-telemetry {
+    width: 100%;
+    min-width: 0;
+    padding: 14px 16px;
+  }
+
+  .tmr-telemetry-row {
+    font-size: 11px;
+    gap: 10px;
+  }
+
+  /* Swipeable single-row sector filter chips on phones */
+  .tmr-chip-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    width: 100%;
+    padding-bottom: 6px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .tmr-chip-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tmr-chip {
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 7px 12px;
+    font-size: 11.5px;
+  }
+
+  .tmr-card {
+    padding: 16px;
+  }
+
+  /* Workspace mobile toolbars */
+  .tmr-pane-tabs {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 10px;
+  }
+
+  .tmr-tab-group {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .tmr-tab {
+    padding: 6px 8px;
+    font-size: 11.5px;
+  }
+
+  .tmr-problem-title {
+    font-size: 20px;
+  }
+
+  .tmr-example-box {
+    font-size: 11.5px;
+    padding: 10px 12px;
+    overflow-x: auto;
+  }
+
+  .tmr-editor-toolbar {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 10px;
+  }
+
+  .tmr-select {
+    font-size: 11.5px;
+    max-width: 100%;
+  }
+
+  .tmr-console-head {
+    flex-wrap: wrap;
+    white-space: normal;
+    gap: 6px;
+    padding: 8px 12px;
+  }
 }

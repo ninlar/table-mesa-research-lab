@@ -22,7 +22,7 @@ export const PrivacyView: React.FC<PrivacyViewProps> = ({ onBack }) => {
           background: 'var(--bg-panel)',
           border: '1px solid var(--border-subtle)',
           borderRadius: 'var(--radius-lg)',
-          padding: '32px 36px',
+          padding: 'clamp(20px, 4vw, 34px)',
         }}
       >
         <div
