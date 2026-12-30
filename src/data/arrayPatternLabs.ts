@@ -1536,4 +1536,262 @@ public class Solution {
       },
     ],
   },
+
+  {
+    id: 'db-vector-ivf-search',
+    episode: 'Ep. 66',
+    track: 'Databases',
+    sectorCode: 'SECTOR 06 // VECTOR DATABASES',
+    title: 'Mini-VectorDB: IVF Centroid & Cosine Top-K Search',
+    difficulty: 'Medium',
+    xp: 170,
+    summary:
+      'Build an Inverted File (IVF) Approximate Nearest Neighbor search engine using Cosine Similarity and configurable nprobe cluster routing.',
+    description: [
+      'Scanning 100 million 1536-dimensional embeddings one by one is too slow for real-time AI & RAG search. Production vector databases (Faiss, pgvector, Milvus, Qdrant) partition vectors into **Voronoi clusters** around learned `centroids` — an **Inverted File (IVF)** index.',
+      'Implement `ivf_search(centroids, docs, doc_clusters, query, nprobe, k)`: First, compute **Cosine Similarity** between `query` and every centroid, picking the top `nprobe` closest centroids (tie-break by smaller centroid index).',
+      'Second, scan **ONLY** the documents `i` whose assigned cluster `doc_clusters[i]` is inside those `nprobe` probed clusters. Rank them by descending Cosine Similarity to `query` (tie-break by smaller document index; treat zero-norm vectors as `0.0` similarity) and return the top `k` document indices!',
+    ],
+    examples: [
+      'Input:  centroids=[[1,0],[0,1]], docs=[[0.9,0.1],[0.8,0.6],[0.1,0.9],[0.99,0.01]], doc_clusters=[0,0,1,0], query=[1,0], nprobe=1, k=2\nOutput: [3, 0]  (Probes cluster 0 only -> doc 3 beats doc 0!)',
+      'Input:  Boundary recall test: query=[0.8,0.6] near Voronoi border -> nprobe=1 returns [0] (misses doc 1 in cluster 1!), while nprobe=2 returns [1, 0]!',
+    ],
+    radarHints: [
+      'Write a clean `cosine(a, b)` helper: `dot(a, b) / (sqrt(sum(x^2)) * sqrt(sum(y^2)))`, returning `0.0` if either norm is `0`.',
+      'Stage 1 (Coarse Quantizer): score all `centroids`, sort by `(-sim, centroid_idx)`, and place the top `nprobe` centroid IDs into a hash set.',
+      'Stage 2 (Fine Posting-List Scan): score only `docs[i]` where `doc_clusters[i]` is in the probed set, sort by `(-sim, doc_idx)`, and slice the first `k` IDs!',
+    ],
+    languages: ['python', 'javascript', 'csharp', 'java'],
+    starterCode: {
+      python: `import math
+
+def ivf_search(
+    centroids: list[list[float]],
+    docs: list[list[float]],
+    doc_clusters: list[int],
+    query: list[float],
+    nprobe: int,
+    k: int,
+) -> list[int]:
+    # 1. Pick top nprobe centroids by cosine similarity
+    # 2. Scan only docs belonging to probed clusters and return top k doc IDs
+    pass
+`,
+      javascript: `function ivfSearch(centroids, docs, docClusters, query, nprobe, k) {
+  // 1. Pick top nprobe centroids by cosine similarity
+  // 2. Scan only docs belonging to probed clusters and return top k doc IDs
+  return [];
+}
+`,
+      csharp: `using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public class Solution
+{
+    public int[] IvfSearch(double[][] centroids, double[][] docs, int[] docClusters, double[] query, int nprobe, int k)
+    {
+        // 1. Pick top nprobe centroids by cosine similarity
+        // 2. Scan only docs belonging to probed clusters and return top k doc IDs
+        return Array.Empty<int>();
+    }
+}
+`,
+      java: `import java.util.*;
+
+public class Solution {
+    public int[] ivfSearch(double[][] centroids, double[][] docs, int[] docClusters, double[] query, int nprobe, int k) {
+        // 1. Pick top nprobe centroids by cosine similarity
+        // 2. Scan only docs belonging to probed clusters and return top k doc IDs
+        return new int[0];
+    }
+}
+`,
+    },
+    solutionCode: {
+      python: `import math
+
+def ivf_search(
+    centroids: list[list[float]],
+    docs: list[list[float]],
+    doc_clusters: list[int],
+    query: list[float],
+    nprobe: int,
+    k: int,
+) -> list[int]:
+    def cosine(a: list[float], b: list[float]) -> float:
+        dot = sum(x * y for x, y in zip(a, b))
+        na = math.sqrt(sum(x * x for x in a))
+        nb = math.sqrt(sum(y * y for y in b))
+        if na == 0.0 or nb == 0.0:
+            return 0.0
+        return dot / (na * nb)
+
+    centroid_scores = [(cosine(query, c), idx) for idx, c in enumerate(centroids)]
+    centroid_scores.sort(key=lambda item: (-item[0], item[1]))
+    probed = {idx for _, idx in centroid_scores[:nprobe]}
+
+    candidates = []
+    for doc_id, vec in enumerate(docs):
+        if doc_clusters[doc_id] in probed:
+            candidates.append((cosine(query, vec), doc_id))
+
+    candidates.sort(key=lambda item: (-item[0], item[1]))
+    return [doc_id for _, doc_id in candidates[:k]]
+`,
+      javascript: `function ivfSearch(centroids, docs, docClusters, query, nprobe, k) {
+  function cosine(a, b) {
+    let dot = 0, na = 0, nb = 0;
+    for (let i = 0; i < a.length; i++) {
+      dot += a[i] * b[i];
+      na += a[i] * a[i];
+      nb += b[i] * b[i];
+    }
+    if (na === 0 || nb === 0) return 0;
+    return dot / (Math.sqrt(na) * Math.sqrt(nb));
+  }
+
+  const cScores = centroids.map((c, idx) => ({ idx, sim: cosine(query, c) }));
+  cScores.sort((a, b) => (b.sim !== a.sim ? b.sim - a.sim : a.idx - b.idx));
+  const probed = new Set(cScores.slice(0, nprobe).map((x) => x.idx));
+
+  const candidates = [];
+  for (let i = 0; i < docs.length; i++) {
+    if (probed.has(docClusters[i])) {
+      candidates.push({ id: i, sim: cosine(query, docs[i]) });
+    }
+  }
+  candidates.sort((a, b) => (b.sim !== a.sim ? b.sim - a.sim : a.id - b.id));
+  return candidates.slice(0, k).map((x) => x.id);
+}
+`,
+      csharp: `using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public class Solution
+{
+    private static double Cosine(double[] a, double[] b)
+    {
+        double dot = 0, na = 0, nb = 0;
+        for (int i = 0; i < a.Length; i++)
+        {
+            dot += a[i] * b[i];
+            na += a[i] * a[i];
+            nb += b[i] * b[i];
+        }
+        if (na == 0.0 || nb == 0.0) return 0.0;
+        return dot / (Math.Sqrt(na) * Math.Sqrt(nb));
+    }
+
+    public int[] IvfSearch(double[][] centroids, double[][] docs, int[] docClusters, double[] query, int nprobe, int k)
+    {
+        var probed = centroids
+            .Select((c, idx) => (Sim: Cosine(query, c), Idx: idx))
+            .OrderByDescending(x => x.Sim)
+            .ThenBy(x => x.Idx)
+            .Take(nprobe)
+            .Select(x => x.Idx)
+            .ToHashSet();
+
+        var candidates = new List<(double Sim, int Id)>();
+        for (int i = 0; i < docs.Length; i++)
+        {
+            if (probed.Contains(docClusters[i]))
+            {
+                candidates.Add((Cosine(query, docs[i]), i));
+            }
+        }
+        return candidates
+            .OrderByDescending(x => x.Sim)
+            .ThenBy(x => x.Id)
+            .Take(k)
+            .Select(x => x.Id)
+            .ToArray();
+    }
+}
+`,
+      java: `import java.util.*;
+
+public class Solution {
+    private double cosine(double[] a, double[] b) {
+        double dot = 0, na = 0, nb = 0;
+        for (int i = 0; i < a.length; i++) {
+            dot += a[i] * b[i];
+            na += a[i] * a[i];
+            nb += b[i] * b[i];
+        }
+        if (na == 0.0 || nb == 0.0) return 0.0;
+        return dot / (Math.sqrt(na) * Math.sqrt(nb));
+    }
+
+    public int[] ivfSearch(double[][] centroids, double[][] docs, int[] docClusters, double[] query, int nprobe, int k) {
+        List<double[]> cScores = new ArrayList<>();
+        for (int i = 0; i < centroids.length; i++) {
+            cScores.add(new double[]{cosine(query, centroids[i]), i});
+        }
+        cScores.sort((a, b) -> {
+            int cmp = Double.compare(b[0], a[0]);
+            return cmp != 0 ? cmp : Double.compare(a[1], b[1]);
+        });
+        Set<Integer> probed = new HashSet<>();
+        for (int i = 0; i < Math.min(nprobe, cScores.size()); i++) {
+            probed.add((int) cScores.get(i)[1]);
+        }
+
+        List<double[]> candidates = new ArrayList<>();
+        for (int i = 0; i < docs.length; i++) {
+            if (probed.contains(docClusters[i])) {
+                candidates.add(new double[]{cosine(query, docs[i]), i});
+            }
+        }
+        candidates.sort((a, b) -> {
+            int cmp = Double.compare(b[0], a[0]);
+            return cmp != 0 ? cmp : Double.compare(a[1], b[1]);
+        });
+        int count = Math.min(k, candidates.size());
+        int[] res = new int[count];
+        for (int i = 0; i < count; i++) {
+            res[i] = (int) candidates.get(i)[1];
+        }
+        return res;
+    }
+}
+`,
+    },
+    tests: [
+      {
+        name: 'Single-cluster probe (nprobe=1) ranks cluster 0 documents cleanly',
+        pyCheck: `ivf_search([[1.0, 0.0], [0.0, 1.0]], [[0.9, 0.1], [0.8, 0.6], [0.1, 0.9], [0.99, 0.01]], [0, 0, 1, 0], [1.0, 0.0], 1, 2)`,
+        jsCheck: `ivfSearch([[1.0, 0.0], [0.0, 1.0]], [[0.9, 0.1], [0.8, 0.6], [0.1, 0.9], [0.99, 0.01]], [0, 0, 1, 0], [1.0, 0.0], 1, 2)`,
+        csCheck: `new Solution().IvfSearch(new[] { new[] { 1.0, 0.0 }, new[] { 0.0, 1.0 } }, new[] { new[] { 0.9, 0.1 }, new[] { 0.8, 0.6 }, new[] { 0.1, 0.9 }, new[] { 0.99, 0.01 } }, new[] { 0, 0, 1, 0 }, new[] { 1.0, 0.0 }, 1, 2)`,
+        javaCheck: `new Solution().ivfSearch(new double[][]{{1.0, 0.0}, {0.0, 1.0}}, new double[][]{{0.9, 0.1}, {0.8, 0.6}, {0.1, 0.9}, {0.99, 0.01}}, new int[]{0, 0, 1, 0}, new double[]{1.0, 0.0}, 1, 2)`,
+        expected: [3, 0],
+      },
+      {
+        name: 'Voronoi boundary miss with nprobe=1 skips closer doc in cluster 1',
+        pyCheck: `ivf_search([[1.0, 0.0], [0.0, 1.0]], [[1.0, 0.0], [0.75, 0.66], [0.0, 1.0]], [0, 1, 1], [0.8, 0.6], 1, 1)`,
+        jsCheck: `ivfSearch([[1.0, 0.0], [0.0, 1.0]], [[1.0, 0.0], [0.75, 0.66], [0.0, 1.0]], [0, 1, 1], [0.8, 0.6], 1, 1)`,
+        csCheck: `new Solution().IvfSearch(new[] { new[] { 1.0, 0.0 }, new[] { 0.0, 1.0 } }, new[] { new[] { 1.0, 0.0 }, new[] { 0.75, 0.66 }, new[] { 0.0, 1.0 } }, new[] { 0, 1, 1 }, new[] { 0.8, 0.6 }, 1, 1)`,
+        javaCheck: `new Solution().ivfSearch(new double[][]{{1.0, 0.0}, {0.0, 1.0}}, new double[][]{{1.0, 0.0}, {0.75, 0.66}, {0.0, 1.0}}, new int[]{0, 1, 1}, new double[]{0.8, 0.6}, 1, 1)`,
+        expected: [0],
+      },
+      {
+        name: 'Bumping nprobe=2 recovers true nearest neighbor across Voronoi border',
+        pyCheck: `ivf_search([[1.0, 0.0], [0.0, 1.0]], [[1.0, 0.0], [0.75, 0.66], [0.0, 1.0]], [0, 1, 1], [0.8, 0.6], 2, 2)`,
+        jsCheck: `ivfSearch([[1.0, 0.0], [0.0, 1.0]], [[1.0, 0.0], [0.75, 0.66], [0.0, 1.0]], [0, 1, 1], [0.8, 0.6], 2, 2)`,
+        csCheck: `new Solution().IvfSearch(new[] { new[] { 1.0, 0.0 }, new[] { 0.0, 1.0 } }, new[] { new[] { 1.0, 0.0 }, new[] { 0.75, 0.66 }, new[] { 0.0, 1.0 } }, new[] { 0, 1, 1 }, new[] { 0.8, 0.6 }, 2, 2)`,
+        javaCheck: `new Solution().ivfSearch(new double[][]{{1.0, 0.0}, {0.0, 1.0}}, new double[][]{{1.0, 0.0}, {0.75, 0.66}, {0.0, 1.0}}, new int[]{0, 1, 1}, new double[]{0.8, 0.6}, 2, 2)`,
+        expected: [1, 0],
+      },
+      {
+        name: '3D multi-cluster probe (nprobe=2, k=3) excludes unprobed cluster 2',
+        pyCheck: `ivf_search([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], [[0.9, 0.1, 0.0], [0.0, 0.9, 0.1], [0.0, 0.1, 0.9], [0.6, 0.8, 0.0], [0.2, 0.2, 0.95]], [0, 1, 2, 1, 2], [0.5, 0.85, 0.1], 2, 3)`,
+        jsCheck: `ivfSearch([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], [[0.9, 0.1, 0.0], [0.0, 0.9, 0.1], [0.0, 0.1, 0.9], [0.6, 0.8, 0.0], [0.2, 0.2, 0.95]], [0, 1, 2, 1, 2], [0.5, 0.85, 0.1], 2, 3)`,
+        csCheck: `new Solution().IvfSearch(new[] { new[] { 1.0, 0.0, 0.0 }, new[] { 0.0, 1.0, 0.0 }, new[] { 0.0, 0.0, 1.0 } }, new[] { new[] { 0.9, 0.1, 0.0 }, new[] { 0.0, 0.9, 0.1 }, new[] { 0.0, 0.1, 0.9 }, new[] { 0.6, 0.8, 0.0 }, new[] { 0.2, 0.2, 0.95 } }, new[] { 0, 1, 2, 1, 2 }, new[] { 0.5, 0.85, 0.1 }, 2, 3)`,
+        javaCheck: `new Solution().ivfSearch(new double[][]{{1.0, 0.0, 0.0}, {0.0, 1.0, 0.0}, {0.0, 0.0, 1.0}}, new double[][]{{0.9, 0.1, 0.0}, {0.0, 0.9, 0.1}, {0.0, 0.1, 0.9}, {0.6, 0.8, 0.0}, {0.2, 0.2, 0.95}}, new int[]{0, 1, 2, 1, 2}, new double[]{0.5, 0.85, 0.1}, 2, 3)`,
+        expected: [3, 1, 0],
+      },
+    ],
+  },
 ];
