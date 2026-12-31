@@ -1540,6 +1540,7 @@ public class Solution {
   {
     id: 'db-vector-ivf-search',
     episode: 'Ep. 66',
+    youtubeVideoId: 'rH-ezk37CRA',
     track: 'Databases',
     sectorCode: 'SECTOR 06 // VECTOR DATABASES',
     title: 'Mini-VectorDB: IVF Centroid & Cosine Top-K Search',
@@ -1791,6 +1792,224 @@ public class Solution {
         csCheck: `new Solution().IvfSearch(new[] { new[] { 1.0, 0.0, 0.0 }, new[] { 0.0, 1.0, 0.0 }, new[] { 0.0, 0.0, 1.0 } }, new[] { new[] { 0.9, 0.1, 0.0 }, new[] { 0.0, 0.9, 0.1 }, new[] { 0.0, 0.1, 0.9 }, new[] { 0.6, 0.8, 0.0 }, new[] { 0.2, 0.2, 0.95 } }, new[] { 0, 1, 2, 1, 2 }, new[] { 0.5, 0.85, 0.1 }, 2, 3)`,
         javaCheck: `new Solution().ivfSearch(new double[][]{{1.0, 0.0, 0.0}, {0.0, 1.0, 0.0}, {0.0, 0.0, 1.0}}, new double[][]{{0.9, 0.1, 0.0}, {0.0, 0.9, 0.1}, {0.0, 0.1, 0.9}, {0.6, 0.8, 0.0}, {0.2, 0.2, 0.95}}, new int[]{0, 1, 2, 1, 2}, new double[]{0.5, 0.85, 0.1}, 2, 3)`,
         expected: [3, 1, 0],
+      },
+    ],
+  },
+
+  {
+    id: 'db-cassandra-token-ring',
+    episode: 'Ep. 67',
+    track: 'Databases',
+    sectorCode: 'SECTOR 06 // WIDE-COLUMN STORES',
+    title: 'Mini-Cassandra: Consistent Hashing Vnode Ring & Replica Router',
+    difficulty: 'Medium',
+    xp: 170,
+    summary:
+      'Route partition tokens clockwise around a Cassandra Consistent Hashing Virtual-Node (vnode) ring to select RF distinct physical replicas.',
+    description: [
+      'Apache Cassandra has **no leader node** — any coordinator node can route a read or write directly to the exact replica servers holding a partition using a **Consistent Hashing Token Ring**.',
+      'To keep load balanced evenly across hardware, each physical node owns multiple **Virtual Nodes (vnodes)** scattered at integer positions around the ring (`vnode_tokens[i]` is owned by physical host `vnode_nodes[i]`). Note that the input arrays may be **unsorted**.',
+      'Implement `route_replicas(vnode_tokens, vnode_nodes, key_token, rf)`: sort all vnodes by ascending token, locate the first vnode with `token >= key_token` (wrapping around to the smallest token if `key_token` exceeds every vnode token!), and walk clockwise collecting up to `rf` **distinct physical node names** (skipping any duplicate vnodes owned by a node already selected).',
+    ],
+    examples: [
+      'Input:  vnode_tokens=[10,30,50,70,90], vnode_nodes=["N1","N2","N2","N3","N1"], key_token=25, rf=3\nOutput: ["N2", "N3", "N1"]  (Starts at token 30 -> N2, skips duplicate N2 at 50, adds N3 at 70 & N1 at 90!)',
+      'Input:  vnode_tokens=[100,200,300,400], vnode_nodes=["east-1","west-1","central-1","east-1"], key_token=450, rf=3\nOutput: ["east-1", "west-1", "central-1"]  (Wraps around past max token 400 back to 100!)',
+    ],
+    radarHints: [
+      'Pair `(vnode_tokens[i], vnode_nodes[i])` and sort by token ascending first — ring ownership requires sorted clockwise order!',
+      'Use Binary Search (`bisect_left`) to find the starting index `start` where `token >= key_token`; if `start == len(ring)`, wrap around to `0`!',
+      'Walk at most `len(ring)` steps using `(start + step) % len(ring)`, tracking selected physical hosts in a `seen` hash set until `len(replicas) == rf`!',
+    ],
+    languages: ['python', 'javascript', 'csharp', 'java'],
+    starterCode: {
+      python: `from bisect import bisect_left
+
+def route_replicas(
+    vnode_tokens: list[int],
+    vnode_nodes: list[str],
+    key_token: int,
+    rf: int,
+) -> list[str]:
+    # Sort vnodes by token, binary-search start, walk clockwise picking RF distinct physical hosts
+    pass
+`,
+      javascript: `function routeReplicas(vnodeTokens, vnodeNodes, keyToken, rf) {
+  // Sort vnodes by token, binary-search start, walk clockwise picking RF distinct physical hosts
+  return [];
+}
+`,
+      csharp: `using System;
+using System.Collections.Generic;
+
+public class Solution
+{
+    public string[] RouteReplicas(int[] vnodeTokens, string[] vnodeNodes, int keyToken, int rf)
+    {
+        // Sort vnodes by token, binary-search start, walk clockwise picking RF distinct physical hosts
+        return Array.Empty<string>();
+    }
+}
+`,
+      java: `import java.util.*;
+
+public class Solution {
+    public List<String> routeReplicas(int[] vnodeTokens, String[] vnodeNodes, int keyToken, int rf) {
+        // Sort vnodes by token, binary-search start, walk clockwise picking RF distinct physical hosts
+        return new ArrayList<>();
+    }
+}
+`,
+    },
+    solutionCode: {
+      python: `from bisect import bisect_left
+
+def route_replicas(
+    vnode_tokens: list[int],
+    vnode_nodes: list[str],
+    key_token: int,
+    rf: int,
+) -> list[str]:
+    ring = sorted(zip(vnode_tokens, vnode_nodes), key=lambda x: x[0])
+    n = len(ring)
+    if n == 0 or rf <= 0:
+        return []
+    tokens = [t for t, _ in ring]
+    start = bisect_left(tokens, key_token)
+    if start == n:
+        start = 0
+
+    replicas = []
+    seen = set()
+    for step in range(n):
+        _, host = ring[(start + step) % n]
+        if host not in seen:
+            seen.add(host)
+            replicas.append(host)
+            if len(replicas) == rf:
+                break
+    return replicas
+`,
+      javascript: `function routeReplicas(vnodeTokens, vnodeNodes, keyToken, rf) {
+  const n = vnodeTokens.length;
+  if (n === 0 || rf <= 0) return [];
+  const ring = vnodeTokens
+    .map((token, i) => ({ token, host: vnodeNodes[i] }))
+    .sort((a, b) => a.token - b.token);
+
+  let lo = 0, hi = n;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (ring[mid].token < keyToken) lo = mid + 1;
+    else hi = mid;
+  }
+  const start = lo === n ? 0 : lo;
+
+  const replicas = [];
+  const seen = new Set();
+  for (let step = 0; step < n && replicas.length < rf; step++) {
+    const host = ring[(start + step) % n].host;
+    if (!seen.has(host)) {
+      seen.add(host);
+      replicas.push(host);
+    }
+  }
+  return replicas;
+}
+`,
+      csharp: `using System;
+using System.Collections.Generic;
+
+public class Solution
+{
+    public string[] RouteReplicas(int[] vnodeTokens, string[] vnodeNodes, int keyToken, int rf)
+    {
+        int n = vnodeTokens.Length;
+        if (n == 0 || rf <= 0) return Array.Empty<string>();
+        var ring = new (int Token, string Host)[n];
+        for (int i = 0; i < n; i++) ring[i] = (vnodeTokens[i], vnodeNodes[i]);
+        Array.Sort(ring, (a, b) => a.Token.CompareTo(b.Token));
+
+        int lo = 0, hi = n;
+        while (lo < hi)
+        {
+            int mid = (lo + hi) >> 1;
+            if (ring[mid].Token < keyToken) lo = mid + 1;
+            else hi = mid;
+        }
+        int start = lo == n ? 0 : lo;
+
+        var replicas = new List<string>();
+        var seen = new HashSet<string>();
+        for (int step = 0; step < n && replicas.Count < rf; step++)
+        {
+            string host = ring[(start + step) % n].Host;
+            if (seen.Add(host)) replicas.Add(host);
+        }
+        return replicas.ToArray();
+    }
+}
+`,
+      java: `import java.util.*;
+
+public class Solution {
+    public List<String> routeReplicas(int[] vnodeTokens, String[] vnodeNodes, int keyToken, int rf) {
+        int n = vnodeTokens.length;
+        List<String> replicas = new ArrayList<>();
+        if (n == 0 || rf <= 0) return replicas;
+        Integer[] order = new Integer[n];
+        for (int i = 0; i < n; i++) order[i] = i;
+        Arrays.sort(order, Comparator.comparingInt(i -> vnodeTokens[i]));
+
+        int lo = 0, hi = n;
+        while (lo < hi) {
+            int mid = (lo + hi) >>> 1;
+            if (vnodeTokens[order[mid]] < keyToken) lo = mid + 1;
+            else hi = mid;
+        }
+        int start = (lo == n) ? 0 : lo;
+
+        Set<String> seen = new HashSet<>();
+        for (int step = 0; step < n && replicas.size() < rf; step++) {
+            String host = vnodeNodes[order[(start + step) % n]];
+            if (seen.add(host)) replicas.add(host);
+        }
+        return replicas;
+    }
+}
+`,
+    },
+    tests: [
+      {
+        name: 'Skips duplicate consecutive vnodes on the same physical host',
+        pyCheck: `route_replicas([10, 30, 50, 70, 90], ["N1", "N2", "N2", "N3", "N1"], 25, 3)`,
+        jsCheck: `routeReplicas([10, 30, 50, 70, 90], ["N1", "N2", "N2", "N3", "N1"], 25, 3)`,
+        csCheck: `new Solution().RouteReplicas(new[] { 10, 30, 50, 70, 90 }, new[] { "N1", "N2", "N2", "N3", "N1" }, 25, 3)`,
+        javaCheck: `new Solution().routeReplicas(new int[]{10, 30, 50, 70, 90}, new String[]{"N1", "N2", "N2", "N3", "N1"}, 25, 3)`,
+        expected: ['N2', 'N3', 'N1'],
+      },
+      {
+        name: 'Wraps around ring past max token back to smallest vnode',
+        pyCheck: `route_replicas([100, 200, 300, 400], ["east-1", "west-1", "central-1", "east-1"], 450, 3)`,
+        jsCheck: `routeReplicas([100, 200, 300, 400], ["east-1", "west-1", "central-1", "east-1"], 450, 3)`,
+        csCheck: `new Solution().RouteReplicas(new[] { 100, 200, 300, 400 }, new[] { "east-1", "west-1", "central-1", "east-1" }, 450, 3)`,
+        javaCheck: `new Solution().routeReplicas(new int[]{100, 200, 300, 400}, new String[]{"east-1", "west-1", "central-1", "east-1"}, 450, 3)`,
+        expected: ['east-1', 'west-1', 'central-1'],
+      },
+      {
+        name: 'Handles unsorted input vnodes and exact token boundary hit',
+        pyCheck: `route_replicas([80, 20, 60, 40, 100], ["B", "A", "C", "A", "B"], 40, 3)`,
+        jsCheck: `routeReplicas([80, 20, 60, 40, 100], ["B", "A", "C", "A", "B"], 40, 3)`,
+        csCheck: `new Solution().RouteReplicas(new[] { 80, 20, 60, 40, 100 }, new[] { "B", "A", "C", "A", "B" }, 40, 3)`,
+        javaCheck: `new Solution().routeReplicas(new int[]{80, 20, 60, 40, 100}, new String[]{"B", "A", "C", "A", "B"}, 40, 3)`,
+        expected: ['A', 'C', 'B'],
+      },
+      {
+        name: 'Caps gracefully when RF exceeds unique physical hosts',
+        pyCheck: `route_replicas([5, 15, 25, 35], ["db-1", "db-2", "db-1", "db-2"], 12, 3)`,
+        jsCheck: `routeReplicas([5, 15, 25, 35], ["db-1", "db-2", "db-1", "db-2"], 12, 3)`,
+        csCheck: `new Solution().RouteReplicas(new[] { 5, 15, 25, 35 }, new[] { "db-1", "db-2", "db-1", "db-2" }, 12, 3)`,
+        javaCheck: `new Solution().routeReplicas(new int[]{5, 15, 25, 35}, new String[]{"db-1", "db-2", "db-1", "db-2"}, 12, 3)`,
+        expected: ['db-2', 'db-1'],
       },
     ],
   },
