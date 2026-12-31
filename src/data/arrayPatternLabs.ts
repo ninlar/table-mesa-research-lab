@@ -1799,6 +1799,7 @@ public class Solution {
   {
     id: 'db-cassandra-token-ring',
     episode: 'Ep. 67',
+    youtubeVideoId: '1xxQrPKWmiE',
     track: 'Databases',
     sectorCode: 'SECTOR 06 // WIDE-COLUMN STORES',
     title: 'Mini-Cassandra: Consistent Hashing Vnode Ring & Replica Router',
