@@ -2013,4 +2013,194 @@ public class Solution {
       },
     ],
   },
+
+  {
+    id: 'db-rocksdb-lsm-compaction',
+    episode: 'Ep. 68',
+    track: 'Databases',
+    sectorCode: 'SECTOR 06 // EMBEDDED LSM ENGINES',
+    title: 'Mini-RocksDB: LSM Compaction & Tombstone Merger',
+    difficulty: 'Medium',
+    xp: 170,
+    summary:
+      'Compact overlapping RocksDB SSTable entries by highest InternalKey sequence number while handling mid-level vs. bottommost Tombstone dropping.',
+    description: [
+      'Every write inside **RocksDB** (the embedded LSM-Tree engine powering CockroachDB, TiKV, MyRocks, and Kafka Streams) is tagged with a monotonically increasing **Sequence Number** (`seqs[i]`). Deletes do not erase bytes—they write a `"__DEL__"` **Tombstone**.',
+      'Implement `compact_sstables(keys, values, seqs, is_bottommost)`: merge all entries so each distinct key keeps ONLY its entry with the **highest sequence number**.',
+      'Then output the surviving entries sorted alphabetically by key as `"key=value"` strings—with one crucial real-world RocksDB rule: if a key\'s winning value is `"__DEL__"`, **DROP** it when `is_bottommost` is `true` (safe to reclaim disk space!), but **KEEP** `"key=__DEL__"` when `is_bottommost` is `false` so older versions sitting in deeper levels stay masked!',
+    ],
+    examples: [
+      'Input:  keys=["k1","k2","k1"], values=["v1","v2","__DEL__"], seqs=[5,6,12], is_bottommost=False\nOutput: ["k1=__DEL__", "k2=v2"]  (Must keep tombstone above Lmax to prevent zombie key resurrection!)',
+      'Input:  Same input with is_bottommost=True\nOutput: ["k2=v2"]  (Bottommost compaction safely purges tombstone to reclaim SSD space!)',
+    ],
+    radarHints: [
+      'Build a hash map `latest[key] = (seq, value)` in a single `O(N)` pass, replacing only when `seqs[i] > latest[key].seq`!',
+      'Sort the unique keys alphabetically (`O(K log K)`) just like a real sorted RocksDB SSTable block.',
+      'Skip emitting a key ONLY when `value == "__DEL__"` AND `is_bottommost` is `true` — otherwise emit `"key=value"`!',
+    ],
+    languages: ['python', 'javascript', 'csharp', 'java'],
+    starterCode: {
+      python: `def compact_sstables(
+    keys: list[str],
+    values: list[str],
+    seqs: list[int],
+    is_bottommost: bool,
+) -> list[str]:
+    # Keep highest sequence number per key; drop "__DEL__" only when is_bottommost is True
+    pass
+`,
+      javascript: `function compactSstables(keys, values, seqs, isBottommost) {
+  // Keep highest sequence number per key; drop "__DEL__" only when isBottommost is true
+  return [];
+}
+`,
+      csharp: `using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public class Solution
+{
+    public string[] CompactSstables(string[] keys, string[] values, int[] seqs, bool isBottommost)
+    {
+        // Keep highest sequence number per key; drop "__DEL__" only when isBottommost is true
+        return Array.Empty<string>();
+    }
+}
+`,
+      java: `import java.util.*;
+
+public class Solution {
+    public List<String> compactSstables(String[] keys, String[] values, int[] seqs, boolean isBottommost) {
+        // Keep highest sequence number per key; drop "__DEL__" only when isBottommost is true
+        return new ArrayList<>();
+    }
+}
+`,
+    },
+    solutionCode: {
+      python: `def compact_sstables(
+    keys: list[str],
+    values: list[str],
+    seqs: list[int],
+    is_bottommost: bool,
+) -> list[str]:
+    latest: dict[str, tuple[int, str]] = {}
+    for k, v, s in zip(keys, values, seqs):
+        if k not in latest or s > latest[k][0]:
+            latest[k] = (s, v)
+
+    out = []
+    for k in sorted(latest.keys()):
+        _, v = latest[k]
+        if v == "__DEL__" and is_bottommost:
+            continue
+        out.append(f"{k}={v}")
+    return out
+`,
+      javascript: `function compactSstables(keys, values, seqs, isBottommost) {
+  const latest = new Map();
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i], v = values[i], s = seqs[i];
+    if (!latest.has(k) || s > latest.get(k).seq) {
+      latest.set(k, { seq: s, val: v });
+    }
+  }
+  const sortedKeys = Array.from(latest.keys()).sort();
+  const out = [];
+  for (const k of sortedKeys) {
+    const v = latest.get(k).val;
+    if (v === "__DEL__" && isBottommost) continue;
+    out.push(k + "=" + v);
+  }
+  return out;
+}
+`,
+      csharp: `using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public class Solution
+{
+    public string[] CompactSstables(string[] keys, string[] values, int[] seqs, bool isBottommost)
+    {
+        var latest = new Dictionary<string, (int Seq, string Val)>();
+        for (int i = 0; i < keys.Length; i++)
+        {
+            if (!latest.TryGetValue(keys[i], out var cur) || seqs[i] > cur.Seq)
+            {
+                latest[keys[i]] = (seqs[i], values[i]);
+            }
+        }
+        var outList = new List<string>();
+        foreach (var k in latest.Keys.OrderBy(x => x, StringComparer.Ordinal))
+        {
+            string v = latest[k].Val;
+            if (v == "__DEL__" && isBottommost) continue;
+            outList.Add($"{k}={v}");
+        }
+        return outList.ToArray();
+    }
+}
+`,
+      java: `import java.util.*;
+
+public class Solution {
+    public List<String> compactSstables(String[] keys, String[] values, int[] seqs, boolean isBottommost) {
+        Map<String, Integer> bestSeq = new HashMap<>();
+        Map<String, String> bestVal = new HashMap<>();
+        for (int i = 0; i < keys.length; i++) {
+            String k = keys[i];
+            if (!bestSeq.containsKey(k) || seqs[i] > bestSeq.get(k)) {
+                bestSeq.put(k, seqs[i]);
+                bestVal.put(k, values[i]);
+            }
+        }
+        List<String> sortedKeys = new ArrayList<>(bestVal.keySet());
+        Collections.sort(sortedKeys);
+        List<String> out = new ArrayList<>();
+        for (String k : sortedKeys) {
+            String v = bestVal.get(k);
+            if ("__DEL__".equals(v) && isBottommost) continue;
+            out.add(k + "=" + v);
+        }
+        return out;
+    }
+}
+`,
+    },
+    tests: [
+      {
+        name: 'Deduplicates overwrites by highest sequence number and sorts keys',
+        pyCheck: `compact_sstables(["user:2", "user:1", "user:2", "user:3"], ["bob_v1", "alice", "bob_v2", "carol"], [10, 11, 25, 14], True)`,
+        jsCheck: `compactSstables(["user:2", "user:1", "user:2", "user:3"], ["bob_v1", "alice", "bob_v2", "carol"], [10, 11, 25, 14], true)`,
+        csCheck: `new Solution().CompactSstables(new[] { "user:2", "user:1", "user:2", "user:3" }, new[] { "bob_v1", "alice", "bob_v2", "carol" }, new[] { 10, 11, 25, 14 }, true)`,
+        javaCheck: `new Solution().compactSstables(new String[]{"user:2", "user:1", "user:2", "user:3"}, new String[]{"bob_v1", "alice", "bob_v2", "carol"}, new int[]{10, 11, 25, 14}, true)`,
+        expected: ['user:1=alice', 'user:2=bob_v2', 'user:3=carol'],
+      },
+      {
+        name: 'Mid-level compaction (is_bottommost=False) preserves tombstones',
+        pyCheck: `compact_sstables(["k1", "k2", "k1"], ["v1", "v2", "__DEL__"], [5, 6, 12], False)`,
+        jsCheck: `compactSstables(["k1", "k2", "k1"], ["v1", "v2", "__DEL__"], [5, 6, 12], false)`,
+        csCheck: `new Solution().CompactSstables(new[] { "k1", "k2", "k1" }, new[] { "v1", "v2", "__DEL__" }, new[] { 5, 6, 12 }, false)`,
+        javaCheck: `new Solution().compactSstables(new String[]{"k1", "k2", "k1"}, new String[]{"v1", "v2", "__DEL__"}, new int[]{5, 6, 12}, false)`,
+        expected: ['k1=__DEL__', 'k2=v2'],
+      },
+      {
+        name: 'Bottommost compaction (is_bottommost=True) purges tombstones cleanly',
+        pyCheck: `compact_sstables(["k1", "k2", "k1"], ["v1", "v2", "__DEL__"], [5, 6, 12], True)`,
+        jsCheck: `compactSstables(["k1", "k2", "k1"], ["v1", "v2", "__DEL__"], [5, 6, 12], true)`,
+        csCheck: `new Solution().CompactSstables(new[] { "k1", "k2", "k1" }, new[] { "v1", "v2", "__DEL__" }, new[] { 5, 6, 12 }, true)`,
+        javaCheck: `new Solution().compactSstables(new String[]{"k1", "k2", "k1"}, new String[]{"v1", "v2", "__DEL__"}, new int[]{5, 6, 12}, true)`,
+        expected: ['k2=v2'],
+      },
+      {
+        name: 'Re-insert after delete (higher seq) resurrects key cleanly',
+        pyCheck: `compact_sstables(["session", "session", "session"], ["old", "__DEL__", "fresh"], [1, 4, 9], True)`,
+        jsCheck: `compactSstables(["session", "session", "session"], ["old", "__DEL__", "fresh"], [1, 4, 9], true)`,
+        csCheck: `new Solution().CompactSstables(new[] { "session", "session", "session" }, new[] { "old", "__DEL__", "fresh" }, new[] { 1, 4, 9 }, true)`,
+        javaCheck: `new Solution().compactSstables(new String[]{"session", "session", "session"}, new String[]{"old", "__DEL__", "fresh"}, new int[]{1, 4, 9}, true)`,
+        expected: ['session=fresh'],
+      },
+    ],
+  },
 ];
