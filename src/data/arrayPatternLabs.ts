@@ -2018,6 +2018,7 @@ public class Solution {
   {
     id: 'db-rocksdb-lsm-compaction',
     episode: 'Ep. 68',
+    youtubeVideoId: 'ltaxNTJblS4',
     track: 'Databases',
     sectorCode: 'SECTOR 06 // EMBEDDED LSM ENGINES',
     title: 'Mini-RocksDB: LSM Compaction & Tombstone Merger',
@@ -2201,6 +2202,273 @@ public class Solution {
         csCheck: `new Solution().CompactSstables(new[] { "session", "session", "session" }, new[] { "old", "__DEL__", "fresh" }, new[] { 1, 4, 9 }, true)`,
         javaCheck: `new Solution().compactSstables(new String[]{"session", "session", "session"}, new String[]{"old", "__DEL__", "fresh"}, new int[]{1, 4, 9}, true)`,
         expected: ['session=fresh'],
+      },
+    ],
+  },
+
+  {
+    id: 'db-neo4j-graph-traversal',
+    episode: 'Ep. 69',
+    track: 'Databases',
+    sectorCode: 'SECTOR 06 // GRAPH DATABASES',
+    title: 'Mini-Neo4j: Typed Relationship Multi-Hop Path Finder',
+    difficulty: 'Medium',
+    xp: 175,
+    summary:
+      'Traverse a Neo4j-style Labeled Property Graph via direct adjacency pointers filtering by allowed relationship types within a max-hop budget.',
+    description: [
+      'Graph databases like **Neo4j** store typed, directed relationships directly attached to each node (**Index-Free Adjacency**), turning fraud-ring queries like `MATCH p = shortestPath((a)-[:SENT_MONEY|SHARES_CARD*..4]->(b))` into blazing `O(1)`-per-hop pointer chases instead of expensive SQL `JOIN`s.',
+      'Given parallel arrays `edge_from`, `edge_to`, and `edge_type` representing directed labeled relationships, implement `find_typed_distance(edge_from, edge_to, edge_type, allowed_types, start, target, max_hops)`.',
+      'Return the **minimum number of directed hops** (`<= max_hops`) from `start` to `target` using ONLY edges whose `edge_type[i]` is inside `allowed_types`. Return `0` if `start == target`, and `-1` if `target` is unreachable within `max_hops` (be sure to guard against cycles!).',
+    ],
+    examples: [
+      'Input:  edges=[A-(VIEWED)->D, A-(SENT_MONEY)->B, B-(SHARES_CARD)->C, C-(SENT_MONEY)->D], allowed=["SENT_MONEY","SHARES_CARD"], start="A", target="D", max_hops=4\nOutput: 3  (Ignores VIEWED shortcut -> traverses A -> B -> C -> D in 3 hops!)',
+      'Input:  Same graph with max_hops=2\nOutput: -1  (3-hop path exceeds depth budget!)',
+    ],
+    radarHints: [
+      'Convert `allowed_types` into a hash set and build an adjacency list `adj[u]` containing ONLY outgoing edges whose relationship type is allowed — mirroring Neo4j\'s per-type relationship chains!',
+      'Handle `start == target` immediately (`return 0`), then run Breadth-First Search (BFS) storing `(node, hops)` with a `visited` set so graph cycles never loop infinitely!',
+      'Only expand neighbors when `hops < max_hops` so you strictly enforce the multi-hop traversal ceiling.',
+    ],
+    languages: ['python', 'javascript', 'csharp', 'java'],
+    starterCode: {
+      python: `from collections import defaultdict, deque
+
+def find_typed_distance(
+    edge_from: list[str],
+    edge_to: list[str],
+    edge_type: list[str],
+    allowed_types: list[str],
+    start: str,
+    target: str,
+    max_hops: int,
+) -> int:
+    # Build typed adjacency list and run bounded BFS from start to target
+    pass
+`,
+      javascript: `function findTypedDistance(edgeFrom, edgeTo, edgeType, allowedTypes, start, target, maxHops) {
+  // Build typed adjacency list and run bounded BFS from start to target
+  return -1;
+}
+`,
+      csharp: `using System;
+using System.Collections.Generic;
+
+public class Solution
+{
+    public int FindTypedDistance(
+        string[] edgeFrom,
+        string[] edgeTo,
+        string[] edgeType,
+        string[] allowedTypes,
+        string start,
+        string target,
+        int maxHops)
+    {
+        // Build typed adjacency list and run bounded BFS from start to target
+        return -1;
+    }
+}
+`,
+      java: `import java.util.*;
+
+public class Solution {
+    public int findTypedDistance(
+        String[] edgeFrom,
+        String[] edgeTo,
+        String[] edgeType,
+        String[] allowedTypes,
+        String start,
+        String target,
+        int maxHops
+    ) {
+        // Build typed adjacency list and run bounded BFS from start to target
+        return -1;
+    }
+}
+`,
+    },
+    solutionCode: {
+      python: `from collections import defaultdict, deque
+
+def find_typed_distance(
+    edge_from: list[str],
+    edge_to: list[str],
+    edge_type: list[str],
+    allowed_types: list[str],
+    start: str,
+    target: str,
+    max_hops: int,
+) -> int:
+    if start == target:
+        return 0
+    allowed = set(allowed_types)
+    adj: dict[str, list[str]] = defaultdict(list)
+    for u, v, t in zip(edge_from, edge_to, edge_type):
+        if t in allowed:
+            adj[u].append(v)
+
+    visited = {start}
+    q = deque([(start, 0)])
+    while q:
+        cur, hops = q.popleft()
+        if hops >= max_hops:
+            continue
+        for nxt in adj.get(cur, []):
+            if nxt == target:
+                return hops + 1
+            if nxt not in visited:
+                visited.add(nxt)
+                q.append((nxt, hops + 1))
+    return -1
+`,
+      javascript: `function findTypedDistance(edgeFrom, edgeTo, edgeType, allowedTypes, start, target, maxHops) {
+  if (start === target) return 0;
+  const allowed = new Set(allowedTypes);
+  const adj = new Map();
+  for (let i = 0; i < edgeFrom.length; i++) {
+    if (!allowed.has(edgeType[i])) continue;
+    if (!adj.has(edgeFrom[i])) adj.set(edgeFrom[i], []);
+    adj.get(edgeFrom[i]).push(edgeTo[i]);
+  }
+  const visited = new Set([start]);
+  const queue = [[start, 0]];
+  let head = 0;
+  while (head < queue.length) {
+    const [cur, hops] = queue[head++];
+    if (hops >= maxHops) continue;
+    for (const nxt of adj.get(cur) || []) {
+      if (nxt === target) return hops + 1;
+      if (!visited.has(nxt)) {
+        visited.add(nxt);
+        queue.push([nxt, hops + 1]);
+      }
+    }
+  }
+  return -1;
+}
+`,
+      csharp: `using System;
+using System.Collections.Generic;
+
+public class Solution
+{
+    public int FindTypedDistance(
+        string[] edgeFrom,
+        string[] edgeTo,
+        string[] edgeType,
+        string[] allowedTypes,
+        string start,
+        string target,
+        int maxHops)
+    {
+        if (start == target) return 0;
+        var allowed = new HashSet<string>(allowedTypes);
+        var adj = new Dictionary<string, List<string>>();
+        for (int i = 0; i < edgeFrom.Length; i++)
+        {
+            if (!allowed.Contains(edgeType[i])) continue;
+            if (!adj.TryGetValue(edgeFrom[i], out var list))
+            {
+                list = new List<string>();
+                adj[edgeFrom[i]] = list;
+            }
+            list.Add(edgeTo[i]);
+        }
+
+        var visited = new HashSet<string> { start };
+        var q = new Queue<(string Node, int Hops)>();
+        q.Enqueue((start, 0));
+        while (q.Count > 0)
+        {
+            var (cur, hops) = q.Dequeue();
+            if (hops >= maxHops || !adj.TryGetValue(cur, out var nbrs)) continue;
+            foreach (var nxt in nbrs)
+            {
+                if (nxt == target) return hops + 1;
+                if (visited.Add(nxt)) q.Enqueue((nxt, hops + 1));
+            }
+        }
+        return -1;
+    }
+}
+`,
+      java: `import java.util.*;
+
+public class Solution {
+    public int findTypedDistance(
+        String[] edgeFrom,
+        String[] edgeTo,
+        String[] edgeType,
+        String[] allowedTypes,
+        String start,
+        String target,
+        int maxHops
+    ) {
+        if (start.equals(target)) return 0;
+        Set<String> allowed = new HashSet<>(Arrays.asList(allowedTypes));
+        Map<String, List<String>> adj = new HashMap<>();
+        for (int i = 0; i < edgeFrom.length; i++) {
+            if (!allowed.contains(edgeType[i])) continue;
+            adj.computeIfAbsent(edgeFrom[i], k -> new ArrayList<>()).add(edgeTo[i]);
+        }
+
+        Set<String> visited = new HashSet<>();
+        visited.add(start);
+        ArrayDeque<String> qNodes = new ArrayDeque<>();
+        ArrayDeque<Integer> qHops = new ArrayDeque<>();
+        qNodes.add(start);
+        qHops.add(0);
+
+        while (!qNodes.isEmpty()) {
+            String cur = qNodes.poll();
+            int hops = qHops.poll();
+            if (hops >= maxHops) continue;
+            for (String nxt : adj.getOrDefault(cur, Collections.emptyList())) {
+                if (nxt.equals(target)) return hops + 1;
+                if (visited.add(nxt)) {
+                    qNodes.add(nxt);
+                    qHops.add(hops + 1);
+                }
+            }
+        }
+        return -1;
+    }
+}
+`,
+    },
+    tests: [
+      {
+        name: 'Finds 3-hop fraud-ring path while ignoring disallowed VIEWED shortcut',
+        pyCheck: `find_typed_distance(["A", "A", "B", "C", "D"], ["D", "B", "C", "D", "E"], ["VIEWED", "SENT_MONEY", "SHARES_CARD", "SENT_MONEY", "SENT_MONEY"], ["SENT_MONEY", "SHARES_CARD"], "A", "D", 4)`,
+        jsCheck: `findTypedDistance(["A", "A", "B", "C", "D"], ["D", "B", "C", "D", "E"], ["VIEWED", "SENT_MONEY", "SHARES_CARD", "SENT_MONEY", "SENT_MONEY"], ["SENT_MONEY", "SHARES_CARD"], "A", "D", 4)`,
+        csCheck: `new Solution().FindTypedDistance(new[] { "A", "A", "B", "C", "D" }, new[] { "D", "B", "C", "D", "E" }, new[] { "VIEWED", "SENT_MONEY", "SHARES_CARD", "SENT_MONEY", "SENT_MONEY" }, new[] { "SENT_MONEY", "SHARES_CARD" }, "A", "D", 4)`,
+        javaCheck: `new Solution().findTypedDistance(new String[]{"A", "A", "B", "C", "D"}, new String[]{"D", "B", "C", "D", "E"}, new String[]{"VIEWED", "SENT_MONEY", "SHARES_CARD", "SENT_MONEY", "SENT_MONEY"}, new String[]{"SENT_MONEY", "SHARES_CARD"}, "A", "D", 4)`,
+        expected: 3,
+      },
+      {
+        name: 'Returns -1 when shortest valid path exceeds max_hops ceiling',
+        pyCheck: `find_typed_distance(["A", "A", "B", "C", "D"], ["D", "B", "C", "D", "E"], ["VIEWED", "SENT_MONEY", "SHARES_CARD", "SENT_MONEY", "SENT_MONEY"], ["SENT_MONEY", "SHARES_CARD"], "A", "D", 2)`,
+        jsCheck: `findTypedDistance(["A", "A", "B", "C", "D"], ["D", "B", "C", "D", "E"], ["VIEWED", "SENT_MONEY", "SHARES_CARD", "SENT_MONEY", "SENT_MONEY"], ["SENT_MONEY", "SHARES_CARD"], "A", "D", 2)`,
+        csCheck: `new Solution().FindTypedDistance(new[] { "A", "A", "B", "C", "D" }, new[] { "D", "B", "C", "D", "E" }, new[] { "VIEWED", "SENT_MONEY", "SHARES_CARD", "SENT_MONEY", "SENT_MONEY" }, new[] { "SENT_MONEY", "SHARES_CARD" }, "A", "D", 2)`,
+        javaCheck: `new Solution().findTypedDistance(new String[]{"A", "A", "B", "C", "D"}, new String[]{"D", "B", "C", "D", "E"}, new String[]{"VIEWED", "SENT_MONEY", "SHARES_CARD", "SENT_MONEY", "SENT_MONEY"}, new String[]{"SENT_MONEY", "SHARES_CARD"}, "A", "D", 2)`,
+        expected: -1,
+      },
+      {
+        name: 'Safely handles cyclic graph without infinite loop when target unreachable',
+        pyCheck: `find_typed_distance(["u1", "u2", "u3"], ["u2", "u3", "u1"], ["FOLLOWS", "FOLLOWS", "FOLLOWS"], ["FOLLOWS"], "u1", "u9", 5)`,
+        jsCheck: `findTypedDistance(["u1", "u2", "u3"], ["u2", "u3", "u1"], ["FOLLOWS", "FOLLOWS", "FOLLOWS"], ["FOLLOWS"], "u1", "u9", 5)`,
+        csCheck: `new Solution().FindTypedDistance(new[] { "u1", "u2", "u3" }, new[] { "u2", "u3", "u1" }, new[] { "FOLLOWS", "FOLLOWS", "FOLLOWS" }, new[] { "FOLLOWS" }, "u1", "u9", 5)`,
+        javaCheck: `new Solution().findTypedDistance(new String[]{"u1", "u2", "u3"}, new String[]{"u2", "u3", "u1"}, new String[]{"FOLLOWS", "FOLLOWS", "FOLLOWS"}, new String[]{"FOLLOWS"}, "u1", "u9", 5)`,
+        expected: -1,
+      },
+      {
+        name: 'Zero-hop self match returns 0 immediately',
+        pyCheck: `find_typed_distance(["x"], ["y"], ["KNOWS"], ["KNOWS"], "x", "x", 3)`,
+        jsCheck: `findTypedDistance(["x"], ["y"], ["KNOWS"], ["KNOWS"], "x", "x", 3)`,
+        csCheck: `new Solution().FindTypedDistance(new[] { "x" }, new[] { "y" }, new[] { "KNOWS" }, new[] { "KNOWS" }, "x", "x", 3)`,
+        javaCheck: `new Solution().findTypedDistance(new String[]{"x"}, new String[]{"y"}, new String[]{"KNOWS"}, new String[]{"KNOWS"}, "x", "x", 3)`,
+        expected: 0,
       },
     ],
   },
