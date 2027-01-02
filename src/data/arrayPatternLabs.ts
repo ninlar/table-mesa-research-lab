@@ -3125,6 +3125,7 @@ public class Solution {
   {
     id: 'ai-vllm-paged-attention',
     episode: 'Ep. 72',
+    youtubeVideoId: 'X75ZBDod2fw',
     track: 'AI & LLMs',
     sectorCode: 'SECTOR 02 // AI & LLM INFERENCE (vLLM)',
     title: 'Mini-vLLM: PagedAttention KV Block Allocator & CoW',
@@ -3556,6 +3557,247 @@ public class Solution {
         csCheck: `new Solution().VllmBlockManager(new[] { "ALLOC", "FORK", "APPEND", "FREE" }, new[] { 1, 2, 2, 1 }, new[] { 5, 1, 6, 0 }, 6, 4)`,
         javaCheck: `new Solution().vllmBlockManager(new String[]{"ALLOC", "FORK", "APPEND", "FREE"}, new int[]{1, 2, 2, 1}, new int[]{5, 1, 6, 0}, 6, 4)`,
         expected: [4, 4, 2, 3],
+      },
+    ],
+  },
+
+  {
+    id: 'ai-causal-self-attention',
+    episode: 'Ep. 73',
+    track: 'AI & LLMs',
+    sectorCode: 'SECTOR 02 // TRANSFORMERS (2017 PAPER)',
+    title: 'Attention Is All You Need: Causal Scaled Dot-Product Attention',
+    difficulty: 'Medium',
+    xp: 195,
+    summary:
+      'Implement the exact Scaled Dot-Product Attention equation from Vaswani et al. (2017) with 1/sqrt(d_k) scaling, numerically stable softmax, and optional causal decoder masking.',
+    description: [
+      'The 2017 Google paper **"Attention Is All You Need"** replaced sequential RNNs with a single parallel matrix equation: `Attention(Q, K, V) = softmax((Q * K^T) / sqrt(d_k) + Mask) * V`.',
+      'Implement `scaled_dot_attention(Q, K, V, causal)` given query matrix `Q` (`N x d_k`), key matrix `K` (`M x d_k`), value matrix `V` (`M x d_v`), and boolean `causal`.',
+      'For each query row `i`, compute scaled dot products `dot(Q[i], K[j]) / sqrt(d_k)`. When `causal == True` (Decoder Masked Self-Attention), **mask out all future keys `j > i`** (treating their attention weight as `0.0` before softmax!). Apply numerically stable softmax over the visible keys, return the weighted sum of `V` rows, and **round every output float to 4 decimal places**.',
+    ],
+    examples: [
+      'Input:  Q=[[1,0],[0,1],[1,1]], K=Q, V=[[6,0],[0,12],[2,8]], causal=True\nOutput: [[6.0, 0.0], [1.9814, 8.0371], [2.4965, 7.007]]  (Token 0 sees ONLY itself!)',
+      'Input:  Same Q, K, V with causal=False (Encoder Bidirectional Attention)\nOutput: [[3.2089, 5.5822], [1.9889, 8.0222], [2.4965, 7.007]]  (Every token sees all 3 keys!)',
+    ],
+    radarHints: [
+      'Divide every dot product by `sqrt(d_k)` where `d_k = len(Q[0])` — without this scaling, large `d_k` pushes softmax into saturated regions with near-zero gradients!',
+      'For numerical stability, subtract `max_score` from each row\'s visible scores before calling `exp(...)` so large logits never overflow!',
+      'When `causal` is `True`, simply restrict visible key indices `j` to `0 .. min(i, M - 1)` — mathematically identical to adding `-infinity` for `j > i`!',
+    ],
+    languages: ['python', 'javascript', 'csharp', 'java'],
+    starterCode: {
+      python: `import math
+
+def scaled_dot_attention(
+    Q: list[list[float]],
+    K: list[list[float]],
+    V: list[list[float]],
+    causal: bool,
+) -> list[list[float]]:
+    # Compute softmax(Q K^T / sqrt(d_k) + mask) V rounded to 4 decimal places
+    pass
+`,
+      javascript: `function scaledDotAttention(Q, K, V, causal) {
+  // Compute softmax(Q K^T / sqrt(d_k) + mask) V rounded to 4 decimal places
+  return [];
+}
+`,
+      csharp: `using System;
+
+public class Solution
+{
+    public double[][] ScaledDotAttention(double[][] Q, double[][] K, double[][] V, bool causal)
+    {
+        // Compute softmax(Q K^T / sqrt(d_k) + mask) V rounded to 4 decimal places
+        return Array.Empty<double[]>();
+    }
+}
+`,
+      java: `import java.util.*;
+
+public class Solution {
+    public List<List<Double>> scaledDotAttention(double[][] Q, double[][] K, double[][] V, boolean causal) {
+        // Compute softmax(Q K^T / sqrt(d_k) + mask) V rounded to 4 decimal places
+        return new ArrayList<>();
+    }
+}
+`,
+    },
+    solutionCode: {
+      python: `import math
+
+def scaled_dot_attention(
+    Q: list[list[float]],
+    K: list[list[float]],
+    V: list[list[float]],
+    causal: bool,
+) -> list[list[float]]:
+    dk = len(Q[0])
+    dv = len(V[0])
+    scale = math.sqrt(dk)
+    out: list[list[float]] = []
+
+    for i, q in enumerate(Q):
+        limit = min(i + 1, len(K)) if causal else len(K)
+        scores = [
+            sum(q[t] * K[j][t] for t in range(dk)) / scale
+            for j in range(limit)
+        ]
+        mx = max(scores)
+        exps = [math.exp(s - mx) for s in scores]
+        tot = sum(exps)
+        weights = [e / tot for e in exps]
+
+        row = []
+        for c in range(dv):
+            val = sum(weights[j] * V[j][c] for j in range(limit))
+            row.append(round(val, 4))
+        out.append(row)
+    return out
+`,
+      javascript: `function scaledDotAttention(Q, K, V, causal) {
+  const dk = Q[0].length;
+  const dv = V[0].length;
+  const scale = Math.sqrt(dk);
+  const out = [];
+
+  for (let i = 0; i < Q.length; i++) {
+    const limit = causal ? Math.min(i + 1, K.length) : K.length;
+    const scores = [];
+    let mx = -Infinity;
+    for (let j = 0; j < limit; j++) {
+      let dot = 0;
+      for (let t = 0; t < dk; t++) dot += Q[i][t] * K[j][t];
+      const s = dot / scale;
+      scores.push(s);
+      if (s > mx) mx = s;
+    }
+    const exps = scores.map((s) => Math.exp(s - mx));
+    const tot = exps.reduce((a, b) => a + b, 0);
+    const weights = exps.map((e) => e / tot);
+
+    const row = [];
+    for (let c = 0; c < dv; c++) {
+      let val = 0;
+      for (let j = 0; j < limit; j++) val += weights[j] * V[j][c];
+      row.push(Math.round(val * 10000) / 10000);
+    }
+    out.push(row);
+  }
+  return out;
+}
+`,
+      csharp: `using System;
+
+public class Solution
+{
+    public double[][] ScaledDotAttention(double[][] Q, double[][] K, double[][] V, bool causal)
+    {
+        int n = Q.Length, dk = Q[0].Length, dv = V[0].Length;
+        double scale = Math.Sqrt(dk);
+        var outMat = new double[n][];
+
+        for (int i = 0; i < n; i++)
+        {
+            int limit = causal ? Math.Min(i + 1, K.Length) : K.Length;
+            var scores = new double[limit];
+            double mx = double.NegativeInfinity;
+            for (int j = 0; j < limit; j++)
+            {
+                double dot = 0;
+                for (int t = 0; t < dk; t++) dot += Q[i][t] * K[j][t];
+                scores[j] = dot / scale;
+                if (scores[j] > mx) mx = scores[j];
+            }
+            var exps = new double[limit];
+            double tot = 0;
+            for (int j = 0; j < limit; j++)
+            {
+                exps[j] = Math.Exp(scores[j] - mx);
+                tot += exps[j];
+            }
+            outMat[i] = new double[dv];
+            for (int c = 0; c < dv; c++)
+            {
+                double val = 0;
+                for (int j = 0; j < limit; j++) val += (exps[j] / tot) * V[j][c];
+                outMat[i][c] = Math.Round(val, 4, MidpointRounding.AwayFromZero);
+            }
+        }
+        return outMat;
+    }
+}
+`,
+      java: `import java.util.*;
+
+public class Solution {
+    public List<List<Double>> scaledDotAttention(double[][] Q, double[][] K, double[][] V, boolean causal) {
+        int n = Q.length, dk = Q[0].length, dv = V[0].length;
+        double scale = Math.sqrt(dk);
+        List<List<Double>> out = new ArrayList<>();
+
+        for (int i = 0; i < n; i++) {
+            int limit = causal ? Math.min(i + 1, K.length) : K.length;
+            double[] scores = new double[limit];
+            double mx = Double.NEGATIVE_INFINITY;
+            for (int j = 0; j < limit; j++) {
+                double dot = 0;
+                for (int t = 0; t < dk; t++) dot += Q[i][t] * K[j][t];
+                scores[j] = dot / scale;
+                if (scores[j] > mx) mx = scores[j];
+            }
+            double[] exps = new double[limit];
+            double tot = 0;
+            for (int j = 0; j < limit; j++) {
+                exps[j] = Math.exp(scores[j] - mx);
+                tot += exps[j];
+            }
+            List<Double> row = new ArrayList<>();
+            for (int c = 0; c < dv; c++) {
+                double val = 0;
+                for (int j = 0; j < limit; j++) val += (exps[j] / tot) * V[j][c];
+                row.add(Math.round(val * 10000.0) / 10000.0);
+            }
+            out.add(row);
+        }
+        return out;
+    }
+}
+`,
+    },
+    tests: [
+      {
+        name: 'Causal decoder mask prevents token 0 from peeking at future tokens',
+        pyCheck: `scaled_dot_attention([[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]], [[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]], [[6.0, 0.0], [0.0, 12.0], [2.0, 8.0]], True)`,
+        jsCheck: `scaledDotAttention([[1, 0], [0, 1], [1, 1]], [[1, 0], [0, 1], [1, 1]], [[6, 0], [0, 12], [2, 8]], true)`,
+        csCheck: `new Solution().ScaledDotAttention(new[] { new[] { 1.0, 0.0 }, new[] { 0.0, 1.0 }, new[] { 1.0, 1.0 } }, new[] { new[] { 1.0, 0.0 }, new[] { 0.0, 1.0 }, new[] { 1.0, 1.0 } }, new[] { new[] { 6.0, 0.0 }, new[] { 0.0, 12.0 }, new[] { 2.0, 8.0 } }, true)`,
+        javaCheck: `new Solution().scaledDotAttention(new double[][]{{1, 0}, {0, 1}, {1, 1}}, new double[][]{{1, 0}, {0, 1}, {1, 1}}, new double[][]{{6, 0}, {0, 12}, {2, 8}}, true)`,
+        expected: [[6.0, 0.0], [1.9814, 8.0371], [2.4965, 7.007]],
+      },
+      {
+        name: 'Non-causal encoder self-attention attends bidirectionally across all tokens',
+        pyCheck: `scaled_dot_attention([[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]], [[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]], [[6.0, 0.0], [0.0, 12.0], [2.0, 8.0]], False)`,
+        jsCheck: `scaledDotAttention([[1, 0], [0, 1], [1, 1]], [[1, 0], [0, 1], [1, 1]], [[6, 0], [0, 12], [2, 8]], false)`,
+        csCheck: `new Solution().ScaledDotAttention(new[] { new[] { 1.0, 0.0 }, new[] { 0.0, 1.0 }, new[] { 1.0, 1.0 } }, new[] { new[] { 1.0, 0.0 }, new[] { 0.0, 1.0 }, new[] { 1.0, 1.0 } }, new[] { new[] { 6.0, 0.0 }, new[] { 0.0, 12.0 }, new[] { 2.0, 8.0 } }, false)`,
+        javaCheck: `new Solution().scaledDotAttention(new double[][]{{1, 0}, {0, 1}, {1, 1}}, new double[][]{{1, 0}, {0, 1}, {1, 1}}, new double[][]{{6, 0}, {0, 12}, {2, 8}}, false)`,
+        expected: [[3.2089, 5.5822], [1.9889, 8.0222], [2.4965, 7.007]],
+      },
+      {
+        name: 'Verifies exact 1/sqrt(d_k) scaling on 4-dimensional keys',
+        pyCheck: `scaled_dot_attention([[2.0, 0.0, 0.0, 0.0], [0.0, 2.0, 0.0, 0.0]], [[2.0, 0.0, 0.0, 0.0], [0.0, 2.0, 0.0, 0.0]], [[1.0, 0.0], [0.0, 1.0]], False)`,
+        jsCheck: `scaledDotAttention([[2, 0, 0, 0], [0, 2, 0, 0]], [[2, 0, 0, 0], [0, 2, 0, 0]], [[1, 0], [0, 1]], false)`,
+        csCheck: `new Solution().ScaledDotAttention(new[] { new[] { 2.0, 0.0, 0.0, 0.0 }, new[] { 0.0, 2.0, 0.0, 0.0 } }, new[] { new[] { 2.0, 0.0, 0.0, 0.0 }, new[] { 0.0, 2.0, 0.0, 0.0 } }, new[] { new[] { 1.0, 0.0 }, new[] { 0.0, 1.0 } }, false)`,
+        javaCheck: `new Solution().scaledDotAttention(new double[][]{{2, 0, 0, 0}, {0, 2, 0, 0}}, new double[][]{{2, 0, 0, 0}, {0, 2, 0, 0}}, new double[][]{{1, 0}, {0, 1}}, false)`,
+        expected: [[0.8808, 0.1192], [0.1192, 0.8808]],
+      },
+      {
+        name: 'Supports rectangular Encoder-Decoder Cross-Attention (2 queries x 3 keys)',
+        pyCheck: `scaled_dot_attention([[1.0, 0.0], [0.0, 1.0]], [[1.0, 0.0], [0.0, 1.0], [0.0, 0.0]], [[12.0], [24.0], [36.0]], False)`,
+        jsCheck: `scaledDotAttention([[1, 0], [0, 1]], [[1, 0], [0, 1], [0, 0]], [[12], [24], [36]], false)`,
+        csCheck: `new Solution().ScaledDotAttention(new[] { new[] { 1.0, 0.0 }, new[] { 0.0, 1.0 } }, new[] { new[] { 1.0, 0.0 }, new[] { 0.0, 1.0 }, new[] { 0.0, 0.0 } }, new[] { new[] { 12.0 }, new[] { 24.0 }, new[] { 36.0 } }, false)`,
+        javaCheck: `new Solution().scaledDotAttention(new double[][]{{1, 0}, {0, 1}}, new double[][]{{1, 0}, {0, 1}, {0, 0}}, new double[][]{{12}, {24}, {36}}, false)`,
+        expected: [[20.9372], [24.0]],
       },
     ],
   },
