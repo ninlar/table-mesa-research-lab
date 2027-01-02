@@ -3121,4 +3121,442 @@ public class Solution {
       },
     ],
   },
+
+  {
+    id: 'ai-vllm-paged-attention',
+    episode: 'Ep. 72',
+    track: 'AI & LLMs',
+    sectorCode: 'SECTOR 02 // AI & LLM INFERENCE (vLLM)',
+    title: 'Mini-vLLM: PagedAttention KV Block Allocator & CoW',
+    difficulty: 'Medium',
+    xp: 190,
+    summary:
+      'Build vLLM\'s core PagedAttention GPU memory manager: virtual-to-physical KV block tables, zero-copy prefix FORK refcounts, and Copy-on-Write APPEND.',
+    description: [
+      'Traditional LLM serving pre-allocates huge contiguous GPU VRAM buffers for every request\'s KV Cache, wasting **60% to 80%** of GPU memory on fragmentation. **vLLM\'s PagedAttention** borrows OS Virtual Memory: it divides GPU VRAM into `total_blocks` fixed-size physical KV blocks (each holding `block_size` tokens) mapped via per-request **Block Tables** with reference counts!',
+      'Implement `vllm_block_manager(ops, req_ids, vals, total_blocks, block_size)` processing chronological commands (`"ALLOC"`, `"FORK"`, `"APPEND"`, `"FREE"`), returning a list of **remaining free physical blocks** after each command (or `-1` if an `"ALLOC"` or `"APPEND"` exceeds available VRAM, leaving state unchanged!):',
+      '• **`"ALLOC"`**: Allocate `ceil(vals[i] / block_size)` lowest-ID free physical blocks for `req_ids[i]` (`ref = 1`, `tokens = vals[i]`).\n• **`"FORK"`**: Create `req_ids[i]` sharing the EXACT same physical blocks as source request `vals[i]` (incrementing `ref[b] += 1` for each block — zero new VRAM!).\n• **`"APPEND"`**: Append `vals[i]` tokens to `req_ids[i]`. If its current last block is partially full (`tokens % block_size != 0`) AND shared (`ref > 1`), trigger **Copy-on-Write** (`1` fresh block to clone the shared tail block, decrementing the old block\'s refcount!), plus allocate any new blocks needed for `ceil((tokens + vals[i]) / block_size)`.\n• **`"FREE"`**: Decrement `ref[b] -= 1` for all blocks owned by `req_ids[i]`; any block whose refcount hits `0` returns to the free pool!',
+    ],
+    examples: [
+      'Input:  total=6, block_size=4: ALLOC r1 6 -> FORK r2 from r1 -> APPEND r2 +1 (CoW!) -> FREE r1 -> FREE r2\nOutput: [4, 4, 3, 4, 6]  (FORK uses 0 blocks; APPEND triggers CoW cloning the partial shared block!)',
+      'Input:  total=5, block_size=4: ALLOC r1 4 (full block) -> FORK r2 from r1 -> APPEND r2 +1 (no CoW!)\nOutput: [4, 4, 3]  (Shared block 0 is already full, so APPEND allocates 1 new block without cloning!)',
+    ],
+    radarHints: [
+      'Track `ref = [0] * total_blocks`, a `free` pool of unused physical block IDs (always allocating the smallest available ID), plus `tables[req]` and `toks[req]`.',
+      'For `"APPEND"`, compute total blocks needed BEFORE mutating anything: `cow = 1` iff `add > 0 and cur_toks % block_size != 0 and len(tbl) > 0 and ref[tbl[-1]] > 1`, plus `extra = ceil((cur_toks + add) / block_size) - len(tbl)`. If `cow + extra > len(free)`, append `-1` and skip!',
+      'On `"FREE"`, only return a physical block to `free` when its reference count drops to `0` — blocks still referenced by a forked sibling stay pinned in VRAM!',
+    ],
+    languages: ['python', 'javascript', 'csharp', 'java'],
+    starterCode: {
+      python: `def vllm_block_manager(
+    ops: list[str],
+    req_ids: list[int],
+    vals: list[int],
+    total_blocks: int,
+    block_size: int,
+) -> list[int]:
+    # Implement PagedAttention ALLOC, FORK (zero-copy), APPEND (CoW), and FREE
+    pass
+`,
+      javascript: `function vllmBlockManager(ops, reqIds, vals, totalBlocks, blockSize) {
+  // Implement PagedAttention ALLOC, FORK (zero-copy), APPEND (CoW), and FREE
+  return [];
+}
+`,
+      csharp: `using System;
+using System.Collections.Generic;
+
+public class Solution
+{
+    public int[] VllmBlockManager(
+        string[] ops,
+        int[] reqIds,
+        int[] vals,
+        int totalBlocks,
+        int blockSize)
+    {
+        // Implement PagedAttention ALLOC, FORK (zero-copy), APPEND (CoW), and FREE
+        return Array.Empty<int>();
+    }
+}
+`,
+      java: `import java.util.*;
+
+public class Solution {
+    public List<Integer> vllmBlockManager(
+        String[] ops,
+        int[] reqIds,
+        int[] vals,
+        int totalBlocks,
+        int blockSize
+    ) {
+        // Implement PagedAttention ALLOC, FORK (zero-copy), APPEND (CoW), and FREE
+        return new ArrayList<>();
+    }
+}
+`,
+    },
+    solutionCode: {
+      python: `import heapq
+
+def vllm_block_manager(
+    ops: list[str],
+    req_ids: list[int],
+    vals: list[int],
+    total_blocks: int,
+    block_size: int,
+) -> list[int]:
+    free_heap = list(range(total_blocks))
+    heapq.heapify(free_heap)
+    ref = [0] * total_blocks
+    tables: dict[int, list[int]] = {}
+    toks: dict[int, int] = {}
+    out: list[int] = []
+
+    for op, rid, val in zip(ops, req_ids, vals):
+        if op == "ALLOC":
+            needed = (val + block_size - 1) // block_size if val > 0 else 0
+            if len(free_heap) < needed:
+                out.append(-1)
+                continue
+            blks = [heapq.heappop(free_heap) for _ in range(needed)]
+            for b in blks:
+                ref[b] = 1
+            tables[rid] = blks
+            toks[rid] = val
+            out.append(len(free_heap))
+        elif op == "FORK":
+            src = val
+            blks = list(tables[src])
+            for b in blks:
+                ref[b] += 1
+            tables[rid] = blks
+            toks[rid] = toks[src]
+            out.append(len(free_heap))
+        elif op == "APPEND":
+            cur_t = toks[rid]
+            tbl = tables[rid]
+            new_t = cur_t + val
+            target_blks = (new_t + block_size - 1) // block_size if new_t > 0 else 0
+            extra = target_blks - len(tbl)
+            cow = 1 if (val > 0 and cur_t % block_size != 0 and len(tbl) > 0 and ref[tbl[-1]] > 1) else 0
+            if len(free_heap) < cow + extra:
+                out.append(-1)
+                continue
+            if cow == 1:
+                old_b = tbl[-1]
+                ref[old_b] -= 1
+                nb = heapq.heappop(free_heap)
+                ref[nb] = 1
+                tbl[-1] = nb
+            for _ in range(extra):
+                nb = heapq.heappop(free_heap)
+                ref[nb] = 1
+                tbl.append(nb)
+            toks[rid] = new_t
+            out.append(len(free_heap))
+        elif op == "FREE":
+            for b in tables.pop(rid, []):
+                ref[b] -= 1
+                if ref[b] == 0:
+                    heapq.heappush(free_heap, b)
+            toks.pop(rid, None)
+            out.append(len(free_heap))
+    return out
+`,
+      javascript: `function vllmBlockManager(ops, reqIds, vals, totalBlocks, blockSize) {
+  const freeSet = new Set();
+  for (let i = 0; i < totalBlocks; i++) freeSet.add(i);
+  const popMinFree = () => {
+    let best = Infinity;
+    for (const b of freeSet) if (b < best) best = b;
+    freeSet.delete(best);
+    return best;
+  };
+
+  const ref = new Array(totalBlocks).fill(0);
+  const tables = new Map();
+  const toks = new Map();
+  const out = [];
+
+  for (let i = 0; i < ops.length; i++) {
+    const op = ops[i];
+    const rid = reqIds[i];
+    const val = vals[i];
+
+    if (op === "ALLOC") {
+      const needed = val > 0 ? Math.ceil(val / blockSize) : 0;
+      if (freeSet.size < needed) {
+        out.push(-1);
+        continue;
+      }
+      const blks = [];
+      for (let k = 0; k < needed; k++) {
+        const b = popMinFree();
+        ref[b] = 1;
+        blks.push(b);
+      }
+      tables.set(rid, blks);
+      toks.set(rid, val);
+      out.push(freeSet.size);
+    } else if (op === "FORK") {
+      const src = val;
+      const blks = [...tables.get(src)];
+      for (const b of blks) ref[b] += 1;
+      tables.set(rid, blks);
+      toks.set(rid, toks.get(src));
+      out.push(freeSet.size);
+    } else if (op === "APPEND") {
+      const curT = toks.get(rid);
+      const tbl = tables.get(rid);
+      const newT = curT + val;
+      const targetBlks = newT > 0 ? Math.ceil(newT / blockSize) : 0;
+      const extra = targetBlks - tbl.length;
+      const cow = val > 0 && curT % blockSize !== 0 && tbl.length > 0 && ref[tbl[tbl.length - 1]] > 1 ? 1 : 0;
+      if (freeSet.size < cow + extra) {
+        out.push(-1);
+        continue;
+      }
+      if (cow === 1) {
+        const oldB = tbl[tbl.length - 1];
+        ref[oldB] -= 1;
+        const nb = popMinFree();
+        ref[nb] = 1;
+        tbl[tbl.length - 1] = nb;
+      }
+      for (let k = 0; k < extra; k++) {
+        const nb = popMinFree();
+        ref[nb] = 1;
+        tbl.push(nb);
+      }
+      toks.set(rid, newT);
+      out.push(freeSet.size);
+    } else if (op === "FREE") {
+      const tbl = tables.get(rid) || [];
+      for (const b of tbl) {
+        ref[b] -= 1;
+        if (ref[b] === 0) freeSet.add(b);
+      }
+      tables.delete(rid);
+      toks.delete(rid);
+      out.push(freeSet.size);
+    }
+  }
+  return out;
+}
+`,
+      csharp: `using System;
+using System.Collections.Generic;
+
+public class Solution
+{
+    public int[] VllmBlockManager(
+        string[] ops,
+        int[] reqIds,
+        int[] vals,
+        int totalBlocks,
+        int blockSize)
+    {
+        var freeSet = new SortedSet<int>();
+        for (int i = 0; i < totalBlocks; i++) freeSet.Add(i);
+        var refCount = new int[totalBlocks];
+        var tables = new Dictionary<int, List<int>>();
+        var toks = new Dictionary<int, int>();
+        var outList = new List<int>();
+
+        int PopMin()
+        {
+            int b = freeSet.Min;
+            freeSet.Remove(b);
+            return b;
+        }
+
+        for (int i = 0; i < ops.Length; i++)
+        {
+            string op = ops[i];
+            int rid = reqIds[i];
+            int val = vals[i];
+
+            if (op == "ALLOC")
+            {
+                int needed = val > 0 ? (val + blockSize - 1) / blockSize : 0;
+                if (freeSet.Count < needed) { outList.Add(-1); continue; }
+                var blks = new List<int>();
+                for (int k = 0; k < needed; k++)
+                {
+                    int b = PopMin();
+                    refCount[b] = 1;
+                    blks.Add(b);
+                }
+                tables[rid] = blks;
+                toks[rid] = val;
+                outList.Add(freeSet.Count);
+            }
+            else if (op == "FORK")
+            {
+                var blks = new List<int>(tables[val]);
+                foreach (int b in blks) refCount[b]++;
+                tables[rid] = blks;
+                toks[rid] = toks[val];
+                outList.Add(freeSet.Count);
+            }
+            else if (op == "APPEND")
+            {
+                int curT = toks[rid];
+                var tbl = tables[rid];
+                int newT = curT + val;
+                int targetBlks = newT > 0 ? (newT + blockSize - 1) / blockSize : 0;
+                int extra = targetBlks - tbl.Count;
+                int cow = (val > 0 && curT % blockSize != 0 && tbl.Count > 0 && refCount[tbl[tbl.Count - 1]] > 1) ? 1 : 0;
+                if (freeSet.Count < cow + extra) { outList.Add(-1); continue; }
+                if (cow == 1)
+                {
+                    int oldB = tbl[tbl.Count - 1];
+                    refCount[oldB]--;
+                    int nb = PopMin();
+                    refCount[nb] = 1;
+                    tbl[tbl.Count - 1] = nb;
+                }
+                for (int k = 0; k < extra; k++)
+                {
+                    int nb = PopMin();
+                    refCount[nb] = 1;
+                    tbl.Add(nb);
+                }
+                toks[rid] = newT;
+                outList.Add(freeSet.Count);
+            }
+            else if (op == "FREE")
+            {
+                if (tables.TryGetValue(rid, out var tbl))
+                {
+                    foreach (int b in tbl)
+                    {
+                        refCount[b]--;
+                        if (refCount[b] == 0) freeSet.Add(b);
+                    }
+                    tables.Remove(rid);
+                    toks.Remove(rid);
+                }
+                outList.Add(freeSet.Count);
+            }
+        }
+        return outList.ToArray();
+    }
+}
+`,
+      java: `import java.util.*;
+
+public class Solution {
+    public List<Integer> vllmBlockManager(
+        String[] ops,
+        int[] reqIds,
+        int[] vals,
+        int totalBlocks,
+        int blockSize
+    ) {
+        TreeSet<Integer> freeSet = new TreeSet<>();
+        for (int i = 0; i < totalBlocks; i++) freeSet.add(i);
+        int[] ref = new int[totalBlocks];
+        Map<Integer, List<Integer>> tables = new HashMap<>();
+        Map<Integer, Integer> toks = new HashMap<>();
+        List<Integer> out = new ArrayList<>();
+
+        for (int i = 0; i < ops.length; i++) {
+            String op = ops[i];
+            int rid = reqIds[i];
+            int val = vals[i];
+
+            if (op.equals("ALLOC")) {
+                int needed = val > 0 ? (val + blockSize - 1) / blockSize : 0;
+                if (freeSet.size() < needed) { out.add(-1); continue; }
+                List<Integer> blks = new ArrayList<>();
+                for (int k = 0; k < needed; k++) {
+                    int b = freeSet.pollFirst();
+                    ref[b] = 1;
+                    blks.add(b);
+                }
+                tables.put(rid, blks);
+                toks.put(rid, val);
+                out.add(freeSet.size());
+            } else if (op.equals("FORK")) {
+                List<Integer> blks = new ArrayList<>(tables.get(val));
+                for (int b : blks) ref[b]++;
+                tables.put(rid, blks);
+                toks.put(rid, toks.get(val));
+                out.add(freeSet.size());
+            } else if (op.equals("APPEND")) {
+                int curT = toks.get(rid);
+                List<Integer> tbl = tables.get(rid);
+                int newT = curT + val;
+                int targetBlks = newT > 0 ? (newT + blockSize - 1) / blockSize : 0;
+                int extra = targetBlks - tbl.size();
+                int cow = (val > 0 && curT % blockSize != 0 && !tbl.isEmpty() && ref[tbl.get(tbl.size() - 1)] > 1) ? 1 : 0;
+                if (freeSet.size() < cow + extra) { out.add(-1); continue; }
+                if (cow == 1) {
+                    int oldB = tbl.get(tbl.size() - 1);
+                    ref[oldB]--;
+                    int nb = freeSet.pollFirst();
+                    ref[nb] = 1;
+                    tbl.set(tbl.size() - 1, nb);
+                }
+                for (int k = 0; k < extra; k++) {
+                    int nb = freeSet.pollFirst();
+                    ref[nb] = 1;
+                    tbl.add(nb);
+                }
+                toks.put(rid, newT);
+                out.add(freeSet.size());
+            } else if (op.equals("FREE")) {
+                List<Integer> tbl = tables.remove(rid);
+                if (tbl != null) {
+                    for (int b : tbl) {
+                        ref[b]--;
+                        if (ref[b] == 0) freeSet.add(b);
+                    }
+                }
+                toks.remove(rid);
+                out.add(freeSet.size());
+            }
+        }
+        return out;
+    }
+}
+`,
+    },
+    tests: [
+      {
+        name: 'Zero-copy FORK shares KV blocks and APPEND triggers Copy-on-Write on partial block',
+        pyCheck: `vllm_block_manager(["ALLOC", "FORK", "APPEND", "FREE", "FREE"], [1, 2, 2, 1, 2], [6, 1, 1, 0, 0], 6, 4)`,
+        jsCheck: `vllmBlockManager(["ALLOC", "FORK", "APPEND", "FREE", "FREE"], [1, 2, 2, 1, 2], [6, 1, 1, 0, 0], 6, 4)`,
+        csCheck: `new Solution().VllmBlockManager(new[] { "ALLOC", "FORK", "APPEND", "FREE", "FREE" }, new[] { 1, 2, 2, 1, 2 }, new[] { 6, 1, 1, 0, 0 }, 6, 4)`,
+        javaCheck: `new Solution().vllmBlockManager(new String[]{"ALLOC", "FORK", "APPEND", "FREE", "FREE"}, new int[]{1, 2, 2, 1, 2}, new int[]{6, 1, 1, 0, 0}, 6, 4)`,
+        expected: [4, 4, 3, 4, 6],
+      },
+      {
+        name: 'Clean full-block boundary APPEND allocates fresh block without unnecessary CoW',
+        pyCheck: `vllm_block_manager(["ALLOC", "FORK", "APPEND", "APPEND", "FREE"], [1, 2, 2, 1, 1], [4, 1, 1, 2, 0], 5, 4)`,
+        jsCheck: `vllmBlockManager(["ALLOC", "FORK", "APPEND", "APPEND", "FREE"], [1, 2, 2, 1, 1], [4, 1, 1, 2, 0], 5, 4)`,
+        csCheck: `new Solution().VllmBlockManager(new[] { "ALLOC", "FORK", "APPEND", "APPEND", "FREE" }, new[] { 1, 2, 2, 1, 1 }, new[] { 4, 1, 1, 2, 0 }, 5, 4)`,
+        javaCheck: `new Solution().vllmBlockManager(new String[]{"ALLOC", "FORK", "APPEND", "APPEND", "FREE"}, new int[]{1, 2, 2, 1, 1}, new int[]{4, 1, 1, 2, 0}, 5, 4)`,
+        expected: [4, 4, 3, 2, 3],
+      },
+      {
+        name: 'Rejects OOM ALLOC and APPEND cleanly (-1) without corrupting live VRAM state',
+        pyCheck: `vllm_block_manager(["ALLOC", "ALLOC", "APPEND", "APPEND", "FREE"], [1, 2, 1, 1, 1], [10, 1, 3, 2, 0], 3, 4)`,
+        jsCheck: `vllmBlockManager(["ALLOC", "ALLOC", "APPEND", "APPEND", "FREE"], [1, 2, 1, 1, 1], [10, 1, 3, 2, 0], 3, 4)`,
+        csCheck: `new Solution().VllmBlockManager(new[] { "ALLOC", "ALLOC", "APPEND", "APPEND", "FREE" }, new[] { 1, 2, 1, 1, 1 }, new[] { 10, 1, 3, 2, 0 }, 3, 4)`,
+        javaCheck: `new Solution().vllmBlockManager(new String[]{"ALLOC", "ALLOC", "APPEND", "APPEND", "FREE"}, new int[]{1, 2, 1, 1, 1}, new int[]{10, 1, 3, 2, 0}, 3, 4)`,
+        expected: [0, -1, -1, 0, 3],
+      },
+      {
+        name: 'Handles combined Copy-on-Write plus multi-block expansion in a single APPEND',
+        pyCheck: `vllm_block_manager(["ALLOC", "FORK", "APPEND", "FREE"], [1, 2, 2, 1], [5, 1, 6, 0], 6, 4)`,
+        jsCheck: `vllmBlockManager(["ALLOC", "FORK", "APPEND", "FREE"], [1, 2, 2, 1], [5, 1, 6, 0], 6, 4)`,
+        csCheck: `new Solution().VllmBlockManager(new[] { "ALLOC", "FORK", "APPEND", "FREE" }, new[] { 1, 2, 2, 1 }, new[] { 5, 1, 6, 0 }, 6, 4)`,
+        javaCheck: `new Solution().vllmBlockManager(new String[]{"ALLOC", "FORK", "APPEND", "FREE"}, new int[]{1, 2, 2, 1}, new int[]{5, 1, 6, 0}, 6, 4)`,
+        expected: [4, 4, 2, 3],
+      },
+    ],
+  },
 ];
