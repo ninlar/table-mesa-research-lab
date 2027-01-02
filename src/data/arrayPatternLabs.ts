@@ -2890,6 +2890,7 @@ public class Solution {
   {
     id: 'db-olap-columnar-zone-map',
     episode: 'Ep. 71',
+    youtubeVideoId: 'Lh1v_yAA-bc',
     track: 'Databases',
     sectorCode: 'SECTOR 06 // COLUMNAR OLAP (CLICKHOUSE & PARQUET)',
     title: 'Mini-ClickHouse: Columnar Zone-Map Granule Pruning Engine',
