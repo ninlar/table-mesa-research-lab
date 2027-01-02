@@ -2477,6 +2477,7 @@ public class Solution {
   {
     id: 'db-redis-ttl-lru-cache',
     episode: 'Ep. 70',
+    youtubeVideoId: '9qf39aPA2DU',
     track: 'Databases',
     sectorCode: 'SECTOR 06 // IN-MEMORY ENGINES (REDIS)',
     title: 'Mini-Redis: Lazy TTL Expiry & LRU Eviction Engine',
@@ -2882,6 +2883,240 @@ public class Solution {
         csCheck: `new Solution().RedisSimulate(new[] { "SET", "SET", "SET", "SET", "GET", "GET", "TTL" }, new[] { "x", "y", "x", "z", "y", "x", "x" }, new[] { "v1", "v2", "v1_new", "v3", "", "", "" }, new[] { 5, 0, 20, 0, 0, 0, 0 }, new[] { 0, 1, 2, 3, 4, 10, 10 }, 2)`,
         javaCheck: `new Solution().redisSimulate(new String[]{"SET", "SET", "SET", "SET", "GET", "GET", "TTL"}, new String[]{"x", "y", "x", "z", "y", "x", "x"}, new String[]{"v1", "v2", "v1_new", "v3", "", "", ""}, new int[]{5, 0, 20, 0, 0, 0, 0}, new int[]{0, 1, 2, 3, 4, 10, 10}, 2)`,
         expected: ['-1', 'v1_new', '12'],
+      },
+    ],
+  },
+
+  {
+    id: 'db-olap-columnar-zone-map',
+    episode: 'Ep. 71',
+    track: 'Databases',
+    sectorCode: 'SECTOR 06 // COLUMNAR OLAP (CLICKHOUSE & PARQUET)',
+    title: 'Mini-ClickHouse: Columnar Zone-Map Granule Pruning Engine',
+    difficulty: 'Medium',
+    xp: 185,
+    summary:
+      'Execute analytical SUM queries over columnar arrays using Parquet/ClickHouse min/max Zone Maps to skip entire granules before scanning.',
+    description: [
+      'Columnar OLAP engines like **ClickHouse**, **Apache Parquet**, and **DuckDB** scan a billion rows in milliseconds by dividing columns into fixed-size **Granules / Row Groups** (`granule_size` rows each) and storing tiny **Min/Max Zone Maps** (`g_min_ts[g]`, `g_max_ts[g]`) in RAM or file footers.',
+      'Implement `olap_zone_scan(ts, regions, amounts, granule_size, g_min_ts, g_max_ts, q_min, q_max, target_region)` to evaluate `SELECT SUM(amount) FROM events WHERE ts BETWEEN q_min AND q_max AND region = target_region`.',
+      'For each granule `g` (covering row indices `[g * granule_size, min(n, (g + 1) * granule_size))`), **PRUNE (skip completely)** the granule if its min/max timestamp range `[g_min_ts[g], g_max_ts[g]]` cannot overlap `[q_min, q_max]`. Only scan rows inside surviving granules! Return `[total_sum, rows_scanned]` where `rows_scanned` is the total number of rows across all non-pruned granules.',
+    ],
+    examples: [
+      'Input:  3 granules (size 3) with min/max [10..15], [20..28], [50..60]; query ts=[22..30], region="US"\nOutput: [400, 3]  (Prunes Granules 0 and 2 completely — scans ONLY 3 of 9 rows!)',
+      'Input:  Same 9 rows with query ts=[100..200]\nOutput: [0, 0]  (100% of granules pruned via Zone-Map metadata!)',
+    ],
+    radarHints: [
+      'Two closed intervals `[g_min, g_max]` and `[q_min, q_max]` do NOT overlap whenever `g_max < q_min` or `g_min > q_max` — skip that granule immediately!',
+      'For surviving granules, compute `start = g * granule_size` and `end = min(len(ts), start + granule_size)` (to handle a shorter final granule safely).',
+      'Add `end - start` to `rows_scanned`, then loop `i` from `start` to `end - 1` accumulating `amounts[i]` whenever `q_min <= ts[i] <= q_max` and `regions[i] == target_region`.',
+    ],
+    languages: ['python', 'javascript', 'csharp', 'java'],
+    starterCode: {
+      python: `def olap_zone_scan(
+    ts: list[int],
+    regions: list[str],
+    amounts: list[int],
+    granule_size: int,
+    g_min_ts: list[int],
+    g_max_ts: list[int],
+    q_min: int,
+    q_max: int,
+    target_region: str,
+) -> list[int]:
+    # Prune granules via [g_min_ts[g], g_max_ts[g]] and return [total_sum, rows_scanned]
+    pass
+`,
+      javascript: `function olapZoneScan(ts, regions, amounts, granuleSize, gMinTs, gMaxTs, qMin, qMax, targetRegion) {
+  // Prune granules via [gMinTs[g], gMaxTs[g]] and return [totalSum, rowsScanned]
+  return [0, 0];
+}
+`,
+      csharp: `using System;
+
+public class Solution
+{
+    public int[] OlapZoneScan(
+        int[] ts,
+        string[] regions,
+        int[] amounts,
+        int granuleSize,
+        int[] gMinTs,
+        int[] gMaxTs,
+        int qMin,
+        int qMax,
+        string targetRegion)
+    {
+        // Prune granules via [gMinTs[g], gMaxTs[g]] and return new[] { totalSum, rowsScanned }
+        return new[] { 0, 0 };
+    }
+}
+`,
+      java: `import java.util.*;
+
+public class Solution {
+    public List<Integer> olapZoneScan(
+        int[] ts,
+        String[] regions,
+        int[] amounts,
+        int granuleSize,
+        int[] gMinTs,
+        int[] gMaxTs,
+        int qMin,
+        int qMax,
+        String targetRegion
+    ) {
+        // Prune granules via [gMinTs[g], gMaxTs[g]] and return Arrays.asList(totalSum, rowsScanned)
+        return Arrays.asList(0, 0);
+    }
+}
+`,
+    },
+    solutionCode: {
+      python: `def olap_zone_scan(
+    ts: list[int],
+    regions: list[str],
+    amounts: list[int],
+    granule_size: int,
+    g_min_ts: list[int],
+    g_max_ts: list[int],
+    q_min: int,
+    q_max: int,
+    target_region: str,
+) -> list[int]:
+    n = len(ts)
+    total_sum = 0
+    rows_scanned = 0
+    for g in range(len(g_min_ts)):
+        if g_max_ts[g] < q_min or g_min_ts[g] > q_max:
+            continue
+        start = g * granule_size
+        end = min(n, start + granule_size)
+        rows_scanned += end - start
+        for i in range(start, end):
+            if q_min <= ts[i] <= q_max and regions[i] == target_region:
+                total_sum += amounts[i]
+    return [total_sum, rows_scanned]
+`,
+      javascript: `function olapZoneScan(ts, regions, amounts, granuleSize, gMinTs, gMaxTs, qMin, qMax, targetRegion) {
+  const n = ts.length;
+  let totalSum = 0;
+  let rowsScanned = 0;
+  for (let g = 0; g < gMinTs.length; g++) {
+    if (gMaxTs[g] < qMin || gMinTs[g] > qMax) continue;
+    const start = g * granuleSize;
+    const end = Math.min(n, start + granuleSize);
+    rowsScanned += end - start;
+    for (let i = start; i < end; i++) {
+      if (ts[i] >= qMin && ts[i] <= qMax && regions[i] === targetRegion) {
+        totalSum += amounts[i];
+      }
+    }
+  }
+  return [totalSum, rowsScanned];
+}
+`,
+      csharp: `using System;
+
+public class Solution
+{
+    public int[] OlapZoneScan(
+        int[] ts,
+        string[] regions,
+        int[] amounts,
+        int granuleSize,
+        int[] gMinTs,
+        int[] gMaxTs,
+        int qMin,
+        int qMax,
+        string targetRegion)
+    {
+        int n = ts.Length;
+        int totalSum = 0;
+        int rowsScanned = 0;
+        for (int g = 0; g < gMinTs.Length; g++)
+        {
+            if (gMaxTs[g] < qMin || gMinTs[g] > qMax) continue;
+            int start = g * granuleSize;
+            int end = Math.Min(n, start + granuleSize);
+            rowsScanned += end - start;
+            for (int i = start; i < end; i++)
+            {
+                if (ts[i] >= qMin && ts[i] <= qMax && regions[i] == targetRegion)
+                {
+                    totalSum += amounts[i];
+                }
+            }
+        }
+        return new[] { totalSum, rowsScanned };
+    }
+}
+`,
+      java: `import java.util.*;
+
+public class Solution {
+    public List<Integer> olapZoneScan(
+        int[] ts,
+        String[] regions,
+        int[] amounts,
+        int granuleSize,
+        int[] gMinTs,
+        int[] gMaxTs,
+        int qMin,
+        int qMax,
+        String targetRegion
+    ) {
+        int n = ts.length;
+        int totalSum = 0;
+        int rowsScanned = 0;
+        for (int g = 0; g < gMinTs.length; g++) {
+            if (gMaxTs[g] < qMin || gMinTs[g] > qMax) continue;
+            int start = g * granuleSize;
+            int end = Math.min(n, start + granuleSize);
+            rowsScanned += end - start;
+            for (int i = start; i < end; i++) {
+                if (ts[i] >= qMin && ts[i] <= qMax && regions[i].equals(targetRegion)) {
+                    totalSum += amounts[i];
+                }
+            }
+        }
+        return Arrays.asList(totalSum, rowsScanned);
+    }
+}
+`,
+    },
+    tests: [
+      {
+        name: 'Prunes 2 of 3 sorted granules — skips 67% of rows before scanning',
+        pyCheck: `olap_zone_scan([10, 12, 15, 20, 25, 28, 50, 55, 60], ["US", "EU", "US", "US", "US", "EU", "US", "US", "US"], [100, 50, 200, 300, 400, 999, 700, 800, 900], 3, [10, 20, 50], [15, 28, 60], 22, 30, "US")`,
+        jsCheck: `olapZoneScan([10, 12, 15, 20, 25, 28, 50, 55, 60], ["US", "EU", "US", "US", "US", "EU", "US", "US", "US"], [100, 50, 200, 300, 400, 999, 700, 800, 900], 3, [10, 20, 50], [15, 28, 60], 22, 30, "US")`,
+        csCheck: `new Solution().OlapZoneScan(new[] { 10, 12, 15, 20, 25, 28, 50, 55, 60 }, new[] { "US", "EU", "US", "US", "US", "EU", "US", "US", "US" }, new[] { 100, 50, 200, 300, 400, 999, 700, 800, 900 }, 3, new[] { 10, 20, 50 }, new[] { 15, 28, 60 }, 22, 30, "US")`,
+        javaCheck: `new Solution().olapZoneScan(new int[]{10, 12, 15, 20, 25, 28, 50, 55, 60}, new String[]{"US", "EU", "US", "US", "US", "EU", "US", "US", "US"}, new int[]{100, 50, 200, 300, 400, 999, 700, 800, 900}, 3, new int[]{10, 20, 50}, new int[]{15, 28, 60}, 22, 30, "US")`,
+        expected: [400, 3],
+      },
+      {
+        name: 'Spans two adjacent granules including a partial trailing granule',
+        pyCheck: `olap_zone_scan([1, 5, 9, 12, 15, 18, 20, 25], ["EU", "US", "US", "US", "EU", "US", "US", "US"], [10, 20, 30, 40, 50, 60, 70, 80], 3, [1, 12, 20], [9, 18, 25], 14, 22, "US")`,
+        jsCheck: `olapZoneScan([1, 5, 9, 12, 15, 18, 20, 25], ["EU", "US", "US", "US", "EU", "US", "US", "US"], [10, 20, 30, 40, 50, 60, 70, 80], 3, [1, 12, 20], [9, 18, 25], 14, 22, "US")`,
+        csCheck: `new Solution().OlapZoneScan(new[] { 1, 5, 9, 12, 15, 18, 20, 25 }, new[] { "EU", "US", "US", "US", "EU", "US", "US", "US" }, new[] { 10, 20, 30, 40, 50, 60, 70, 80 }, 3, new[] { 1, 12, 20 }, new[] { 9, 18, 25 }, 14, 22, "US")`,
+        javaCheck: `new Solution().olapZoneScan(new int[]{1, 5, 9, 12, 15, 18, 20, 25}, new String[]{"EU", "US", "US", "US", "EU", "US", "US", "US"}, new int[]{10, 20, 30, 40, 50, 60, 70, 80}, 3, new int[]{1, 12, 20}, new int[]{9, 18, 25}, 14, 22, "US")`,
+        expected: [130, 5],
+      },
+      {
+        name: 'Prunes 100% of granules (0 rows scanned) when query window misses all zone maps',
+        pyCheck: `olap_zone_scan([1, 5, 9, 12, 15, 18, 20, 25], ["EU", "US", "US", "US", "EU", "US", "US", "US"], [10, 20, 30, 40, 50, 60, 70, 80], 3, [1, 12, 20], [9, 18, 25], 100, 200, "US")`,
+        jsCheck: `olapZoneScan([1, 5, 9, 12, 15, 18, 20, 25], ["EU", "US", "US", "US", "EU", "US", "US", "US"], [10, 20, 30, 40, 50, 60, 70, 80], 3, [1, 12, 20], [9, 18, 25], 100, 200, "US")`,
+        csCheck: `new Solution().OlapZoneScan(new[] { 1, 5, 9, 12, 15, 18, 20, 25 }, new[] { "EU", "US", "US", "US", "EU", "US", "US", "US" }, new[] { 10, 20, 30, 40, 50, 60, 70, 80 }, 3, new[] { 1, 12, 20 }, new[] { 9, 18, 25 }, 100, 200, "US")`,
+        javaCheck: `new Solution().olapZoneScan(new int[]{1, 5, 9, 12, 15, 18, 20, 25}, new String[]{"EU", "US", "US", "US", "EU", "US", "US", "US"}, new int[]{10, 20, 30, 40, 50, 60, 70, 80}, 3, new int[]{1, 12, 20}, new int[]{9, 18, 25}, 100, 200, "US")`,
+        expected: [0, 0],
+      },
+      {
+        name: 'Handles unsorted overlapping Parquet row groups (false-positive granule scanned safely)',
+        pyCheck: `olap_zone_scan([50, 10, 60, 70, 20, 30], ["US", "US", "US", "US", "EU", "US"], [15, 25, 35, 45, 55, 65], 2, [10, 60, 20], [50, 70, 30], 15, 35, "US")`,
+        jsCheck: `olapZoneScan([50, 10, 60, 70, 20, 30], ["US", "US", "US", "US", "EU", "US"], [15, 25, 35, 45, 55, 65], 2, [10, 60, 20], [50, 70, 30], 15, 35, "US")`,
+        csCheck: `new Solution().OlapZoneScan(new[] { 50, 10, 60, 70, 20, 30 }, new[] { "US", "US", "US", "US", "EU", "US" }, new[] { 15, 25, 35, 45, 55, 65 }, 2, new[] { 10, 60, 20 }, new[] { 50, 70, 30 }, 15, 35, "US")`,
+        javaCheck: `new Solution().olapZoneScan(new int[]{50, 10, 60, 70, 20, 30}, new String[]{"US", "US", "US", "US", "EU", "US"}, new int[]{15, 25, 35, 45, 55, 65}, 2, new int[]{10, 60, 20}, new int[]{50, 70, 30}, 15, 35, "US")`,
+        expected: [65, 4],
       },
     ],
   },
