@@ -2209,6 +2209,7 @@ public class Solution {
   {
     id: 'db-neo4j-graph-traversal',
     episode: 'Ep. 69',
+    youtubeVideoId: 'y8YtRe069tM',
     track: 'Databases',
     sectorCode: 'SECTOR 06 // GRAPH DATABASES',
     title: 'Mini-Neo4j: Typed Relationship Multi-Hop Path Finder',
@@ -2469,6 +2470,418 @@ public class Solution {
         csCheck: `new Solution().FindTypedDistance(new[] { "x" }, new[] { "y" }, new[] { "KNOWS" }, new[] { "KNOWS" }, "x", "x", 3)`,
         javaCheck: `new Solution().findTypedDistance(new String[]{"x"}, new String[]{"y"}, new String[]{"KNOWS"}, new String[]{"KNOWS"}, "x", "x", 3)`,
         expected: 0,
+      },
+    ],
+  },
+
+  {
+    id: 'db-redis-ttl-lru-cache',
+    episode: 'Ep. 70',
+    track: 'Databases',
+    sectorCode: 'SECTOR 06 // IN-MEMORY ENGINES (REDIS)',
+    title: 'Mini-Redis: Lazy TTL Expiry & LRU Eviction Engine',
+    difficulty: 'Medium',
+    xp: 180,
+    summary:
+      'Build a single-threaded Redis-style in-memory key-value engine supporting SET with TTL, lazy expiration on GET/TTL, expired-first reclamation, and LRU eviction.',
+    description: [
+      'Redis processes over **100,000+ commands/sec** on a single event-loop thread by storing everything in RAM with two signature memory-management mechanisms: **Lazy TTL Expiration** (checking timestamps on read) and **`maxmemory` LRU Eviction** (reclaiming the coldest live key when RAM fills up).',
+      'Implement `redis_simulate(ops, keys, vals, ttls, times, capacity)` over a chronological stream of commands (`"SET"`, `"GET"`, `"TTL"`) at integer timestamps `times[i]`. For `"SET"`, if `ttls[i] > 0`, the key expires at `expires_at = times[i] + ttls[i]` (expired whenever `now >= expires_at`); if `ttls[i] == 0`, the key is persistent (no expiry).',
+      'Return a list of string results for every `"GET"` and `"TTL"` command: `"GET"` lazily deletes expired keys and returns `"-1"` if missing/expired, else refreshes recency (MRU) and returns the stored value. `"TTL"` returns `"-2"` if missing/expired (lazily deleting expired keys), `"-1"` if persistent, or `str(expires_at - now)`. On `"SET"` of a new key when at `capacity`, **first purge any expired keys at `now`**, and only if STILL at `capacity` evict the Least Recently Used live key!',
+    ],
+    examples: [
+      'Input:  SET session:1 alice ttl=10 @ t=0 -> TTL @ t=4 -> GET @ t=9 -> GET @ t=10 -> TTL @ t=12\nOutput: ["6", "alice", "-1", "-2"]  (Lazily expires at t=10!)',
+      'Input:  cap=2: SET k1 hot ttl=0 @ t=0 -> SET k2 temp ttl=5 @ t=0 -> SET k3 fresh ttl=0 @ t=6 -> GET k1,k2,k3 @ t=7\nOutput: ["hot", "-1", "fresh"]  (Purges expired k2 before evicting live k1!)',
+    ],
+    radarHints: [
+      'Use an insertion-ordered hash map (`OrderedDict` in Python, `Map` in JS, `LinkedHashMap` in Java, or `Dictionary` + `LinkedList` in C#) storing `(value, expires_at)` with `expires_at = -1` for persistent keys.',
+      'Write a helper to test expiration (`expires_at != -1 and now >= expires_at`). On `GET` and `TTL`, lazily delete expired keys before returning `"-1"` or `"-2"`.',
+      'On `SET` of a new key when `len(store) == capacity`, sweep out expired keys at `now` first! Only pop the LRU front entry if the store is still full.',
+    ],
+    languages: ['python', 'javascript', 'csharp', 'java'],
+    starterCode: {
+      python: `from collections import OrderedDict
+
+def redis_simulate(
+    ops: list[str],
+    keys: list[str],
+    vals: list[str],
+    ttls: list[int],
+    times: list[int],
+    capacity: int,
+) -> list[str]:
+    # Implement SET (with TTL + expired-first LRU eviction), GET, and TTL
+    pass
+`,
+      javascript: `function redisSimulate(ops, keys, vals, ttls, times, capacity) {
+  // Implement SET (with TTL + expired-first LRU eviction), GET, and TTL
+  return [];
+}
+`,
+      csharp: `using System;
+using System.Collections.Generic;
+
+public class Solution
+{
+    public string[] RedisSimulate(
+        string[] ops,
+        string[] keys,
+        string[] vals,
+        int[] ttls,
+        int[] times,
+        int capacity)
+    {
+        // Implement SET (with TTL + expired-first LRU eviction), GET, and TTL
+        return Array.Empty<string>();
+    }
+}
+`,
+      java: `import java.util.*;
+
+public class Solution {
+    public List<String> redisSimulate(
+        String[] ops,
+        String[] keys,
+        String[] vals,
+        int[] ttls,
+        int[] times,
+        int capacity
+    ) {
+        // Implement SET (with TTL + expired-first LRU eviction), GET, and TTL
+        return new ArrayList<>();
+    }
+}
+`,
+    },
+    solutionCode: {
+      python: `from collections import OrderedDict
+
+def redis_simulate(
+    ops: list[str],
+    keys: list[str],
+    vals: list[str],
+    ttls: list[int],
+    times: list[int],
+    capacity: int,
+) -> list[str]:
+    store: OrderedDict[str, tuple[str, int]] = OrderedDict()
+    out: list[str] = []
+
+    for op, k, v, ttl, now in zip(ops, keys, vals, ttls, times):
+        if op == "GET":
+            if k not in store:
+                out.append("-1")
+            else:
+                val, exp = store[k]
+                if exp != -1 and now >= exp:
+                    del store[k]
+                    out.append("-1")
+                else:
+                    store.move_to_end(k)
+                    out.append(val)
+        elif op == "TTL":
+            if k not in store:
+                out.append("-2")
+            else:
+                _, exp = store[k]
+                if exp != -1 and now >= exp:
+                    del store[k]
+                    out.append("-2")
+                elif exp == -1:
+                    out.append("-1")
+                else:
+                    out.append(str(exp - now))
+        elif op == "SET":
+            exp = now + ttl if ttl > 0 else -1
+            if k in store:
+                store[k] = (v, exp)
+                store.move_to_end(k)
+            else:
+                if len(store) >= capacity:
+                    expired = [ek for ek, (_, e) in store.items() if e != -1 and now >= e]
+                    for ek in expired:
+                        del store[ek]
+                if len(store) >= capacity:
+                    store.popitem(last=False)
+                store[k] = (v, exp)
+    return out
+`,
+      javascript: `function redisSimulate(ops, keys, vals, ttls, times, capacity) {
+  const store = new Map();
+  const out = [];
+
+  for (let i = 0; i < ops.length; i++) {
+    const op = ops[i];
+    const k = keys[i];
+    const v = vals[i];
+    const ttl = ttls[i];
+    const now = times[i];
+
+    if (op === "GET") {
+      if (!store.has(k)) {
+        out.push("-1");
+      } else {
+        const entry = store.get(k);
+        if (entry.exp !== -1 && now >= entry.exp) {
+          store.delete(k);
+          out.push("-1");
+        } else {
+          store.delete(k);
+          store.set(k, entry);
+          out.push(entry.val);
+        }
+      }
+    } else if (op === "TTL") {
+      if (!store.has(k)) {
+        out.push("-2");
+      } else {
+        const entry = store.get(k);
+        if (entry.exp !== -1 && now >= entry.exp) {
+          store.delete(k);
+          out.push("-2");
+        } else if (entry.exp === -1) {
+          out.push("-1");
+        } else {
+          out.push(String(entry.exp - now));
+        }
+      }
+    } else if (op === "SET") {
+      const exp = ttl > 0 ? now + ttl : -1;
+      if (store.has(k)) {
+        store.delete(k);
+        store.set(k, { val: v, exp });
+      } else {
+        if (store.size >= capacity) {
+          for (const [ek, entry] of Array.from(store.entries())) {
+            if (entry.exp !== -1 && now >= entry.exp) store.delete(ek);
+          }
+        }
+        if (store.size >= capacity) {
+          const oldestKey = store.keys().next().value;
+          store.delete(oldestKey);
+        }
+        store.set(k, { val: v, exp });
+      }
+    }
+  }
+  return out;
+}
+`,
+      csharp: `using System;
+using System.Collections.Generic;
+
+public class Solution
+{
+    public string[] RedisSimulate(
+        string[] ops,
+        string[] keys,
+        string[] vals,
+        int[] ttls,
+        int[] times,
+        int capacity)
+    {
+        var map = new Dictionary<string, (string Val, int Exp, LinkedListNode<string> Node)>();
+        var order = new LinkedList<string>();
+        var outList = new List<string>();
+
+        for (int i = 0; i < ops.Length; i++)
+        {
+            string op = ops[i];
+            string k = keys[i];
+            string v = vals[i];
+            int ttl = ttls[i];
+            int now = times[i];
+
+            if (op == "GET")
+            {
+                if (!map.TryGetValue(k, out var entry))
+                {
+                    outList.Add("-1");
+                }
+                else if (entry.Exp != -1 && now >= entry.Exp)
+                {
+                    order.Remove(entry.Node);
+                    map.Remove(k);
+                    outList.Add("-1");
+                }
+                else
+                {
+                    order.Remove(entry.Node);
+                    order.AddLast(entry.Node);
+                    outList.Add(entry.Val);
+                }
+            }
+            else if (op == "TTL")
+            {
+                if (!map.TryGetValue(k, out var entry))
+                {
+                    outList.Add("-2");
+                }
+                else if (entry.Exp != -1 && now >= entry.Exp)
+                {
+                    order.Remove(entry.Node);
+                    map.Remove(k);
+                    outList.Add("-2");
+                }
+                else if (entry.Exp == -1)
+                {
+                    outList.Add("-1");
+                }
+                else
+                {
+                    outList.Add((entry.Exp - now).ToString());
+                }
+            }
+            else if (op == "SET")
+            {
+                int exp = ttl > 0 ? now + ttl : -1;
+                if (map.TryGetValue(k, out var existing))
+                {
+                    order.Remove(existing.Node);
+                    order.AddLast(existing.Node);
+                    map[k] = (v, exp, existing.Node);
+                }
+                else
+                {
+                    if (map.Count >= capacity)
+                    {
+                        var expired = new List<string>();
+                        foreach (var kv in map)
+                        {
+                            if (kv.Value.Exp != -1 && now >= kv.Value.Exp) expired.Add(kv.Key);
+                        }
+                        foreach (var ek in expired)
+                        {
+                            order.Remove(map[ek].Node);
+                            map.Remove(ek);
+                        }
+                    }
+                    if (map.Count >= capacity && order.First != null)
+                    {
+                        string oldest = order.First.Value;
+                        order.RemoveFirst();
+                        map.Remove(oldest);
+                    }
+                    var node = order.AddLast(k);
+                    map[k] = (v, exp, node);
+                }
+            }
+        }
+        return outList.ToArray();
+    }
+}
+`,
+      java: `import java.util.*;
+
+public class Solution {
+    private static class Entry {
+        String val;
+        int exp;
+        Entry(String val, int exp) { this.val = val; this.exp = exp; }
+    }
+
+    public List<String> redisSimulate(
+        String[] ops,
+        String[] keys,
+        String[] vals,
+        int[] ttls,
+        int[] times,
+        int capacity
+    ) {
+        LinkedHashMap<String, Entry> store = new LinkedHashMap<>();
+        List<String> out = new ArrayList<>();
+
+        for (int i = 0; i < ops.length; i++) {
+            String op = ops[i];
+            String k = keys[i];
+            String v = vals[i];
+            int ttl = ttls[i];
+            int now = times[i];
+
+            if (op.equals("GET")) {
+                Entry e = store.get(k);
+                if (e == null) {
+                    out.add("-1");
+                } else if (e.exp != -1 && now >= e.exp) {
+                    store.remove(k);
+                    out.add("-1");
+                } else {
+                    store.remove(k);
+                    store.put(k, e);
+                    out.add(e.val);
+                }
+            } else if (op.equals("TTL")) {
+                Entry e = store.get(k);
+                if (e == null) {
+                    out.add("-2");
+                } else if (e.exp != -1 && now >= e.exp) {
+                    store.remove(k);
+                    out.add("-2");
+                } else if (e.exp == -1) {
+                    out.add("-1");
+                } else {
+                    out.add(String.valueOf(e.exp - now));
+                }
+            } else if (op.equals("SET")) {
+                int exp = ttl > 0 ? now + ttl : -1;
+                if (store.containsKey(k)) {
+                    store.remove(k);
+                    store.put(k, new Entry(v, exp));
+                } else {
+                    if (store.size() >= capacity) {
+                        List<String> expired = new ArrayList<>();
+                        for (Map.Entry<String, Entry> me : store.entrySet()) {
+                            if (me.getValue().exp != -1 && now >= me.getValue().exp) {
+                                expired.add(me.getKey());
+                            }
+                        }
+                        for (String ek : expired) store.remove(ek);
+                    }
+                    if (store.size() >= capacity) {
+                        String oldest = store.keySet().iterator().next();
+                        store.remove(oldest);
+                    }
+                    store.put(k, new Entry(v, exp));
+                }
+            }
+        }
+        return out;
+    }
+}
+`,
+    },
+    tests: [
+      {
+        name: 'Lazy TTL expiry deletes key at exact deadline and returns -1 / -2',
+        pyCheck: `redis_simulate(["SET", "TTL", "GET", "GET", "TTL"], ["s1", "s1", "s1", "s1", "s1"], ["alice", "", "", "", ""], [10, 0, 0, 0, 0], [0, 4, 9, 10, 12], 3)`,
+        jsCheck: `redisSimulate(["SET", "TTL", "GET", "GET", "TTL"], ["s1", "s1", "s1", "s1", "s1"], ["alice", "", "", "", ""], [10, 0, 0, 0, 0], [0, 4, 9, 10, 12], 3)`,
+        csCheck: `new Solution().RedisSimulate(new[] { "SET", "TTL", "GET", "GET", "TTL" }, new[] { "s1", "s1", "s1", "s1", "s1" }, new[] { "alice", "", "", "", "" }, new[] { 10, 0, 0, 0, 0 }, new[] { 0, 4, 9, 10, 12 }, 3)`,
+        javaCheck: `new Solution().redisSimulate(new String[]{"SET", "TTL", "GET", "GET", "TTL"}, new String[]{"s1", "s1", "s1", "s1", "s1"}, new String[]{"alice", "", "", "", ""}, new int[]{10, 0, 0, 0, 0}, new int[]{0, 4, 9, 10, 12}, 3)`,
+        expected: ['6', 'alice', '-1', '-2'],
+      },
+      {
+        name: 'LRU eviction respects GET recency refresh and persistent TTL = -1',
+        pyCheck: `redis_simulate(["SET", "SET", "GET", "SET", "GET", "GET", "TTL"], ["a", "b", "a", "c", "b", "a", "c"], ["100", "200", "", "300", "", "", ""], [0, 0, 0, 0, 0, 0, 0], [0, 1, 2, 3, 4, 5, 6], 2)`,
+        jsCheck: `redisSimulate(["SET", "SET", "GET", "SET", "GET", "GET", "TTL"], ["a", "b", "a", "c", "b", "a", "c"], ["100", "200", "", "300", "", "", ""], [0, 0, 0, 0, 0, 0, 0], [0, 1, 2, 3, 4, 5, 6], 2)`,
+        csCheck: `new Solution().RedisSimulate(new[] { "SET", "SET", "GET", "SET", "GET", "GET", "TTL" }, new[] { "a", "b", "a", "c", "b", "a", "c" }, new[] { "100", "200", "", "300", "", "", "" }, new[] { 0, 0, 0, 0, 0, 0, 0 }, new[] { 0, 1, 2, 3, 4, 5, 6 }, 2)`,
+        javaCheck: `new Solution().redisSimulate(new String[]{"SET", "SET", "GET", "SET", "GET", "GET", "TTL"}, new String[]{"a", "b", "a", "c", "b", "a", "c"}, new String[]{"100", "200", "", "300", "", "", ""}, new int[]{0, 0, 0, 0, 0, 0, 0}, new int[]{0, 1, 2, 3, 4, 5, 6}, 2)`,
+        expected: ['100', '-1', '100', '-1'],
+      },
+      {
+        name: 'Purges expired keys first on SET before evicting live keys',
+        pyCheck: `redis_simulate(["SET", "SET", "SET", "GET", "GET", "GET"], ["k1", "k2", "k3", "k1", "k2", "k3"], ["hot", "temp", "fresh", "", "", ""], [0, 5, 0, 0, 0, 0], [0, 0, 6, 7, 7, 7], 2)`,
+        jsCheck: `redisSimulate(["SET", "SET", "SET", "GET", "GET", "GET"], ["k1", "k2", "k3", "k1", "k2", "k3"], ["hot", "temp", "fresh", "", "", ""], [0, 5, 0, 0, 0, 0], [0, 0, 6, 7, 7, 7], 2)`,
+        csCheck: `new Solution().RedisSimulate(new[] { "SET", "SET", "SET", "GET", "GET", "GET" }, new[] { "k1", "k2", "k3", "k1", "k2", "k3" }, new[] { "hot", "temp", "fresh", "", "", "" }, new[] { 0, 5, 0, 0, 0, 0 }, new[] { 0, 0, 6, 7, 7, 7 }, 2)`,
+        javaCheck: `new Solution().redisSimulate(new String[]{"SET", "SET", "SET", "GET", "GET", "GET"}, new String[]{"k1", "k2", "k3", "k1", "k2", "k3"}, new String[]{"hot", "temp", "fresh", "", "", ""}, new int[]{0, 5, 0, 0, 0, 0}, new int[]{0, 0, 6, 7, 7, 7}, 2)`,
+        expected: ['hot', '-1', 'fresh'],
+      },
+      {
+        name: 'Overwriting an existing key refreshes both its TTL and MRU order',
+        pyCheck: `redis_simulate(["SET", "SET", "SET", "SET", "GET", "GET", "TTL"], ["x", "y", "x", "z", "y", "x", "x"], ["v1", "v2", "v1_new", "v3", "", "", ""], [5, 0, 20, 0, 0, 0, 0], [0, 1, 2, 3, 4, 10, 10], 2)`,
+        jsCheck: `redisSimulate(["SET", "SET", "SET", "SET", "GET", "GET", "TTL"], ["x", "y", "x", "z", "y", "x", "x"], ["v1", "v2", "v1_new", "v3", "", "", ""], [5, 0, 20, 0, 0, 0, 0], [0, 1, 2, 3, 4, 10, 10], 2)`,
+        csCheck: `new Solution().RedisSimulate(new[] { "SET", "SET", "SET", "SET", "GET", "GET", "TTL" }, new[] { "x", "y", "x", "z", "y", "x", "x" }, new[] { "v1", "v2", "v1_new", "v3", "", "", "" }, new[] { 5, 0, 20, 0, 0, 0, 0 }, new[] { 0, 1, 2, 3, 4, 10, 10 }, 2)`,
+        javaCheck: `new Solution().redisSimulate(new String[]{"SET", "SET", "SET", "SET", "GET", "GET", "TTL"}, new String[]{"x", "y", "x", "z", "y", "x", "x"}, new String[]{"v1", "v2", "v1_new", "v3", "", "", ""}, new int[]{5, 0, 20, 0, 0, 0, 0}, new int[]{0, 1, 2, 3, 4, 10, 10}, 2)`,
+        expected: ['-1', 'v1_new', '12'],
       },
     ],
   },
